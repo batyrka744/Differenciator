@@ -9,21 +9,28 @@ int main() {
 
     VarTable vars = {0};
     VarTableInit(&vars, 10);
+
+    TexDumpBegin(tex_file);
+
     
     Node_t* node = ReadPrefix(&vars, file_read);
+    TexDumpFormula(node, &vars, tex_file, "Readed:");
+
     Node_t* diffed_node = Diff(node, 0);
-    TexDumpStart(diffed_node, &vars, tex_file);
+    TexDumpFormula(diffed_node, &vars, tex_file, "Diffed:");
+
 
     DiffDump_file(node, &vars, ERR_OK, LOG_FILE, __LINE__, __func__);
 
-
     diffed_node = Simplify(diffed_node);
+    TexDumpFormula(diffed_node, &vars, tex_file, "Simpled:");
+
+    TexDumpEnd(tex_file);
 
     DestroyBranch(diffed_node);
     DestroyBranch(node);
 
     VarTableDtor(&vars);
-    fclose(tex_file);
     fclose(file_read);
     return 0;
 }
@@ -577,8 +584,6 @@ Node_t* SimplifyNode(Node_t* node, bool* changed) {
 
     if (node == NULL) 
         return node;
-    if (node->val.type == VAR || node->val.type == NUM)
-        return node;
 
     if (node->left_son) {
         node->left_son = SimplifyNode(node->left_son, changed);
@@ -589,6 +594,10 @@ Node_t* SimplifyNode(Node_t* node, bool* changed) {
         node->right_son = SimplifyNode(node->right_son, changed);
         node->right_son->parent = node;
     }
+
+    node = ConstFold(node, changed);
+    if (node->val.type == VAR || node->val.type == NUM)
+        return node;
 
     return SimpleOp(node, changed);
 }
@@ -675,22 +684,20 @@ Node_t* SimpleOp(Node_t* node, bool* changed) {
         
         case POWER:
             if (node->left_son->val.type == NUM && node->right_son->val.type == NUM &&
-                is_zero(node->right_son->val.num) && is_zero(node->right_son->val.num))
+                is_zero(node->left_son->val.num) && is_zero(node->right_son->val.num))
                 printf(RED "0^0\n" RESET);
-
             else {
                 if (node->left_son->val.type == NUM && is_equal(node->left_son->val.num, 1))
                     return ReplaceWithNum(node, 1, changed);
-                if (node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 0))
+                if (node->left_son->val.type == NUM && is_zero(node->left_son->val.num))
                     return ReplaceWithNum(node, 0, changed);
 
-                if (node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 0))
+                if (node->right_son->val.type == NUM && is_zero(node->right_son->val.num))
                     return ReplaceWithNum(node, 1, changed);
-
-                if (node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 0))
+                if (node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 1))
                     return ReplaceWithSon(node, node->left_son, changed);
             }
-            break; 
+            break;
         
         case COS:
         case CH:
@@ -733,4 +740,38 @@ Node_t* ReplaceWithNum(Node_t* node, double num, bool* changed) {
     *changed = true;
 
     return res;
+}
+
+Node_t* ConstFold(Node_t* node, bool* changed) {
+    my_assert(node, NULL);
+    my_assert(changed, NULL);
+
+    if (node->left_son && node->right_son && node->left_son->val.type == NUM && node->right_son->val.type == NUM) {
+        double l = node->left_son->val.num;
+        double r = node->right_son->val.num;
+        
+        switch(node->val.op) {
+
+            case ADD:
+                return ReplaceWithNum(node, l + r, changed);
+
+            case SUB:
+                return ReplaceWithNum(node, l - r, changed);
+
+            case MUL:
+                return ReplaceWithNum(node, l * r, changed);
+
+            case DIV:
+                if (!is_zero(r)) {
+                    double res = l / r;
+                    if (is_equal(round(res), res))
+                        return ReplaceWithNum(node, round(res), changed);
+                }
+                break;
+
+            default:
+                break;
+        }
+    }
+    return node;
 }

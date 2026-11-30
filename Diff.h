@@ -240,3 +240,9 @@ Node_t* ReplaceWithSon(Node_t* node, Node_t* alive, bool* changed);
 Node_t* ReplaceWithNum(Node_t* node, double num, bool* changed);
 
 Node_t* SimpleOp(Node_t* node, bool* changed);
+
+Node_t* ConstFold(Node_t* node, bool* changed);
+
+Node_t* Simplify(Node_t* root);
+
+Node_t* SimplifyNode(Node_t* node, bool* changed);

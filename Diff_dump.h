@@ -22,8 +22,6 @@ void DiffDump_file(Node_t* node, VarTable* vars, errors err_code, const char* fi
 
 const char* ErrCode(errors err);
 
-void TexDumpStart(Node_t* root, VarTable* vars, FILE* tex_file);
-
 void TexPrintNode(const Node_t* node, VarTable* vars, FILE* file);
 
 bool NeedBrackets(const Node_t* parent, const Node_t* child, bool is_right);
@@ -32,3 +30,8 @@ void TexPrintChild(const Node_t* parent, const Node_t* child, bool is_right, Var
 
 void RecOutputFull(Node_t* node, VarTable* vars, FILE* file);
 
+void TexDumpBegin(FILE* tex_file);
+
+void TexDumpFormula(const Node_t* root, VarTable* vars, FILE* tex_file, const char* comment);
+
+void TexDumpEnd(FILE* tex_file);
