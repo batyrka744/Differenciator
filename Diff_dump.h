@@ -2,10 +2,21 @@
 
 #include "Diff.h"
 
+#define LIGHT_GREEN_RGB "#90EE90"
+#define YELLOW_RGB "#FFA500"
+#define LIGHT_BLUE_RGB "#87CEFA"
+#define BLUE_RGB "#0000FF"
+#define PURPLE_RGB "#BA55D3"
+#define GREY_RGB "#D3D3D3"
+
+#define VAR_RGB "#00FFFF"
+
+#define RED_RGB "#B22222"
+#define GREEN_RGB "#2E8B57"
 
 void DiffDumpGraph(Node_t* root, VarTable* vars, const char* reason);
 
-void RecOutput(Node_t* node, VarTable* vars, FILE* file);
+void RecOutputMin(Node_t* node, VarTable* vars, FILE* file);
 
 void DiffDump_file(Node_t* node, VarTable* vars, errors err_code, const char* file, int line, const char* func);
 
@@ -18,3 +29,5 @@ void TexPrintNode(const Node_t* node, VarTable* vars, FILE* file);
 bool NeedBrackets(const Node_t* parent, const Node_t* child, bool is_right);
 
 void TexPrintChild(const Node_t* parent, const Node_t* child, bool is_right, VarTable* vars, FILE* file);
+
+void RecOutputFull(Node_t* node, VarTable* vars, FILE* file);

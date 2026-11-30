@@ -1,1 +1,1 @@
-(+ (^ (x) (x) ) (arctg (sh (* (-3.5) (x)) (nil) ) (nil) ) )
+(+ (^ (x) (x) ) (arctg (sh (* (11) (x)) (nil) ) (nil) ) )

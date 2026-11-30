@@ -14,6 +14,7 @@ int main() {
     Node_t* diffed_node = Diff(node, 0);
     TexDumpStart(diffed_node, &vars);
 
+    DiffDump_file(node, &vars, ERR_OK, LOG_FILE, __LINE__, __func__);
     DestroyBranch(node);
 
     //TexDumpStart(node, &vars);
@@ -126,7 +127,6 @@ ssize_t find_op_by_name(const char* name) {
 
 Node_t* NewNode(un_val value, Node_t* left, Node_t* right) {
     //некоторые узлы могут быть без сыновей, поэтому нет ассертов
-    //лучше скидывай свою почту и пароль, Артёмчик, будем открывать с тобой кейсики
 
     Node_t* node = (Node_t*)calloc(1, sizeof(Node_t));
     my_assert(node, NULL);
@@ -485,7 +485,8 @@ Node_t* FuncDiff(const Node_t* dNode, Node_t* derivative, ssize_t var_idx) {
 
     if (in_x_l)
         return _MUL(derivative, _DL(dNode, var_idx));
-    else if (in_x_r)
+    
+    if (in_x_r)
         return _MUL(derivative, _DR(dNode, var_idx));
 
     DestroyBranch(derivative);

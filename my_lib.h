@@ -4,7 +4,7 @@
     printf("\x1b[33m" "%s:%d: [Assertation failed: %s]\n" "\x1b[0m", __FILE__, __LINE__, #exp);\
     return ret;}    
 
-    
+
     #define my_assert_tell(exp, text, ret) if(!(exp)) {\
     \
     printf("\x1b[33m" "%s:%d: [Assertation failed: %s]\n" "\x1b[0m", __FILE__, __LINE__, text);\

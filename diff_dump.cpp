@@ -1,5 +1,6 @@
 #include "Diff_dump.h"
-#define FULL_DUMP
+//#define FULL_DUMP
+
 
 void DiffDumpGraph(Node_t* root, VarTable* vars, const char* reason) {
     my_assert(root != NULL,);
@@ -11,7 +12,7 @@ void DiffDumpGraph(Node_t* root, VarTable* vars, const char* reason) {
 
     fprintf(file, "digraph Tree {\n");
     fprintf(file, "\trankdir=TB;\n");
-    fprintf(file, "\tnode [style=filled, fillcolor=\"#00FFFF\"];\n\n");
+    fprintf(file, "\tnode [style=filled, fillcolor=\"" VAR_RGB "\"];\n\n");
 
     fprintf(file, "\tlabelloc=\"t\";\n");
     fprintf(file, "\tlabeljust=\"l\";\n");
@@ -21,93 +22,129 @@ void DiffDumpGraph(Node_t* root, VarTable* vars, const char* reason) {
     fprintf(file, "\tfontsize=16;\n\n");
     
 
-    RecOutput(root, vars, file);
+    #ifdef FULL_DUMP
+        RecOutputFull(root, vars, file);
+    #else
+        RecOutputMin(root, vars, file);
+    #endif
     
-
     fprintf(file, "}\n");
     fclose(file);
-
 
     system("dot -Tpng Dump_files\\graph_dump.dot -o Dump_files\\graph.png");
 }
 
 
-void RecOutput(Node_t* node, VarTable* vars, FILE* file) {
+void RecOutputFull(Node_t* node, VarTable* vars, FILE* file) {
     my_assert(node != NULL,);
     my_assert(vars != NULL,);
     my_assert(file != NULL,);
-    
+
     switch(node->val.type) {
         case NUM:
-#ifdef FULL_DUMP
             fprintf(file, "\tnode%p [shape=Mrecord, label=\"{ node: %p | parent: %p | NUM | %lg | { <l> L: %p | <r> R: %p } }\"];\n",
                     node, node, node->parent, node->val.num, node->left_son, node->right_son);
-#else
-            fprintf(file, "\tnode%p [shape=circle, label=\" %lg\"];\n", node, node->val.num);
-#endif
             break;
 
         case VAR:
-#ifdef FULL_DUMP
             fprintf(file, "\tnode%p [shape=Mrecord, fillcolor=\"#FFFF00\", label=\"{ node: %p | parent: %p | VAR [%zd] | %s | { <l> L: %p | <r> R: %p } }\"];\n",
                     node, node, node->parent, node->val.index, vars->names[node->val.index], node->left_son, node->right_son);
-#else
-            fprintf(file, "\tnode%p [shape=square, fillcolor = \"#FFFF00\", label=\" %s\"];\n", node, vars->names[node->val.index]);
-#endif
             break;
 
         case OP: {
             char color[256] = "";
             switch(node->val.op) {
                 case ADD:
-                    strcpy(color, "#90EE90");
+                    strcpy(color, LIGHT_GREEN_RGB);
                     break;
                 case SUB:
-                    strcpy(color, "#87CEFA");
+                    strcpy(color, LIGHT_BLUE_RGB);
                     break;
                 case MUL:
-                    strcpy(color, "#FFA500");
+                    strcpy(color, YELLOW_RGB);
                     break;
                 case DIV:
-                    strcpy(color, "#0000FF");
+                    strcpy(color, BLUE_RGB);
                     break;  
                 default:
-                    strcpy(color, "#4B0082");
+                    strcpy(color, PURPLE_RGB);
                     break;
             }
-#ifdef FULL_DUMP
             fprintf(file, "\tnode%p [shape=Mrecord, fillcolor=\"%s\", label=\"{ node: %p | parent: %p | OP [%d] | %s | { <l> L: %p | <r> R: %p } }\"];\n",
                     node, color, node, node->parent, node->val.op, OP_TABLE[(node->val.op)].name, node->left_son, node->right_son);
-#else
-            fprintf(file, "\tnode%p [shape=invtriangle, fillcolor=\"%s\", label=\" %s\"];\n", node, color, OP_TABLE[(node->val.op)].name);
-#endif
             break;
         }
+
         default:
-#ifdef FULL_DUMP
-            fprintf(file, "\tnode%p [shape=Mrecord, fillcolor=\"#D3D3D3\", label=\"{ node: %p | parent: %p | UNKNOWN [%d] | num: %lg | idx: %zd | op: %d | { <l> L: %p | <r> R: %p } }\"];\n",
+            fprintf(file, "\tnode%p [shape=Mrecord, fillcolor=\"" GREY_RGB "\", label=\"{ node: %p | parent: %p | UNKNOWN [%d] | num: %lg | idx: %zd | op: %d | { <l> L: %p | <r> R: %p } }\"];\n",
                     node, node, node->parent, node->val.type, node->val.num, node->val.index, node->val.op, node->left_son, node->right_son);
-#else
-            fprintf(file, "\tnode%p [fillcolor=\"#D3D3D3\", label=\"unknown value_type: %d\"];\n", node, node->val.type);
-#endif
             break;
     }
 
     if (node->left_son != NULL) {
-#ifdef FULL_DUMP
-        fprintf(file, "\tnode%p:l -> node%p [color=\"#B22222\"];\n", node, node->left_son);
-#else
-        fprintf(file, "\tnode%p -> node%p [color=\"#B22222\"];\n", node, node->left_son);
-#endif
-        RecOutput(node->left_son, vars, file);
+        fprintf(file, "\tnode%p:l -> node%p [color=\"" RED_RGB "\"];\n", node, node->left_son);
+
+        RecOutputFull(node->left_son, vars, file);
     }     
     if (node->right_son != NULL) {
-#ifdef FULL_DUMP
-        fprintf(file, "\tnode%p:r -> node%p [color=\"#2E8B57\"];\n", node, node->right_son);
-#else
-        fprintf(file, "\tnode%p -> node%p [color=\"#2E8B57\"];\n", node, node->right_son);
-#endif
-        RecOutput(node->right_son, vars, file);
+        fprintf(file, "\tnode%p:r -> node%p [color=\"" GREEN_RGB "\"];\n", node, node->right_son);
+
+        RecOutputFull(node->right_son, vars, file);
+    }
+}
+
+void RecOutputMin(Node_t* node, VarTable* vars, FILE* file) {
+    my_assert(node != NULL,);
+    my_assert(vars != NULL,);
+    my_assert(file != NULL,);
+    
+    switch(node->val.type) {
+        case NUM:
+            fprintf(file, "\tnode%p [shape=circle, label=\" %lg\"];\n", node, node->val.num);
+
+            break;
+
+        case VAR:
+            fprintf(file, "\tnode%p [shape=square, fillcolor = \"#FFFF00\", label=\" %s\"];\n", node, vars->names[node->val.index]);
+
+            break;
+
+        case OP: {
+            char color[256] = "";
+            switch(node->val.op) {
+                case ADD:
+                    strcpy(color, LIGHT_GREEN_RGB);
+                    break;
+                case SUB:
+                    strcpy(color, LIGHT_BLUE_RGB);
+                    break;
+                case MUL:
+                    strcpy(color, YELLOW_RGB);
+                    break;
+                case DIV:
+                    strcpy(color, BLUE_RGB);
+                    break;  
+                default:
+                    strcpy(color, PURPLE_RGB);
+                    break;
+            }
+            fprintf(file, "\tnode%p [shape=invtriangle, fillcolor=\"%s\", label=\" %s\"];\n", node, color, OP_TABLE[(node->val.op)].name);
+
+            break;
+        }
+        default:
+            fprintf(file, "\tnode%p [fillcolor=\"" GREY_RGB "\", label=\"unknown value_type: %d\"];\n", node, node->val.type);
+
+            break;
+    }
+
+    if (node->left_son != NULL) {
+        fprintf(file, "\tnode%p -> node%p [color=\"" RED_RGB "\"];\n", node, node->left_son);
+        RecOutputMin(node->left_son, vars, file);
+    }     
+    if (node->right_son != NULL) {
+        fprintf(file, "\tnode%p -> node%p [color=\"" GREEN_RGB "\"];\n", node, node->right_son);
+        RecOutputMin(node->right_son, vars, file);
     }
 }
 
@@ -131,6 +168,10 @@ void DiffDump_file(Node_t* node, VarTable* vars, errors err_code, const char* fi
     }         
     fprintf(log_file, "}\n");
 
+    fprintf(log_file, "\npointer to root: %p\npointer to VarTable: %p\npointer to array with var names: %p "
+                    "\nVarTable capacity: %zu\nnum_of_vars: %zu\";\n",
+            node, vars, vars->names, vars->capacity, vars->size);
+
     fprintf(log_file, "\nCurrent node: [%p]\n", (void*)node);
     fprintf(log_file, "========================================\n");
     fprintf(log_file, "</pre>\n");
@@ -142,21 +183,29 @@ void DiffDump_file(Node_t* node, VarTable* vars, errors err_code, const char* fi
 }
 
 const char* ErrCode(errors err) {
+
     switch(err) {
         case ERR_OK:
             return "ERR_OK";
+
         case ERR_NULL_PTR:
             return "ERR_NULL_PTR";
+
         case ERR_NO_MEMORY:
             return "ERR_NO_MEMORY";
+
         case ERR_TREE_CYCLE:
             return "ERR_TREE_CYCLE";
+
         case ERR_BAD_VAR_IDX:
             return "ERR_BAD_VAR_IDX";
+
         case ERR_INVALID_CHILDREN:
             return "ERR_INVALID_CHILDREN";
+
         case ERR_UNKNOWN_NODE_TYPE:
             return "ERR_UNKNOWN_NODE_TYPE";
+
         default:
             return "UNKNOWN ERROR";
     }
