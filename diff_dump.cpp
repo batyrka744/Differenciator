@@ -281,7 +281,7 @@ void TexPrintNode(const Node_t* node, VarTable* vars, FILE* file) {
                     fprintf(file, "{");
                     TexPrintChild(node, node->left_son, false, vars, file);
                     fprintf(file, "}^{");
-                    TexPrintChild(node, node->right_son, true, vars, file);
+                    TexPrintNode(node->right_son, vars, file);
                     fprintf(file, "}");
 
                     break;
@@ -295,6 +295,14 @@ void TexPrintNode(const Node_t* node, VarTable* vars, FILE* file) {
 
                     break;
 
+                case LOG:
+                    fprintf(file, "\\log_{");
+                    TexPrintNode(node->left_son, vars, file);
+                    fprintf(file, "}\\left(");
+                    TexPrintNode(node->right_son, vars, file);
+                    fprintf(file, "\\right)");
+
+                    break;
 
                 default:
                     fprintf(file, "%s(", OP_TABLE[i].tex);

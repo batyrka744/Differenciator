@@ -232,6 +232,7 @@ errors DestroyBranch(Node_t* node) {
     my_assert(node != NULL, ERR_NULL_PTR);
 
     errors err = ERR_OK;
+
     if (node->left_son != NULL)
         err = DestroyBranch(node->left_son);
     if (node->right_son != NULL)
@@ -331,6 +332,7 @@ errors NodeVerify(const Node_t* node, const VarTable* vars, size_t* visited) {
         default:
             return ERR_UNKNOWN_NODE_TYPE;
     }
+
     errors err_left = NodeVerify(node->left_son, vars, visited);
 
     if (err_left != ERR_OK) 
@@ -370,110 +372,128 @@ Node_t* CopyNode(const Node_t* ctrl_c, Node_t* parent) {
 
 
 Node_t* Diff(const Node_t* dNode, ssize_t var_idx) {
+    my_assert(dNode, NULL);
 
     un_val value = {};
 
 
     switch(dNode->val.type) {
 
+
         case NUM:
             value.type = NUM;
             value.num = 0;
+
             return NewNode(value, NULL, NULL);
+
 
         case VAR:
 
             if (dNode->val.index == var_idx) 
                 return _1;
-            else
-                return _0;
+
+            return _0;
             
+
         case OP:
+            return DiffOp(dNode, var_idx);
+            
 
-            switch(dNode->val.op) {
-
-                case ADD:
-                    return _ADD(_DL(dNode, var_idx), _DR(dNode, var_idx));
-
-                case SUB:
-                    return _SUB(_DL(dNode, var_idx), _DR(dNode, var_idx));
-
-                case MUL:
-                    return _ADD(_MUL(_DL(dNode, var_idx), _CR(dNode)), _MUL(_CL(dNode), _DR(dNode, var_idx)));
-
-                case DIV:
-                    return _DIV(_SUB(_MUL(_DL(dNode, var_idx), _CR(dNode)), _MUL(_DR(dNode, var_idx), _CL(dNode))),
-                             _MUL(_CR(dNode), _CR(dNode)));
-
-                case POWER:
-                    return PowerDiff(dNode, var_idx);
-
-                case SQRT:
-                    return FuncDiff(dNode, _DIV(_1, _MUL(_NUM(2), NewOp(SQRT, _CL(dNode), NULL))), var_idx);
-
-                case LOG:
-                    return FuncDiff(dNode, _DIV(_1, _MUL(_CR(dNode), NewOp(LN, _CL(dNode), NULL))), var_idx);
-
-                case LN:
-                    if(dNode->left_son) return FuncDiff(dNode, _DIV(_1, _CL(dNode)), var_idx);
-                    return FuncDiff(dNode, _DIV(_1, _CR(dNode)), var_idx);
-
-                case SIN:
-                    return FuncDiff(dNode, _FUNC(COS, dNode, var_idx), var_idx);
-
-                case COS:
-                    return FuncDiff(dNode, _MUL(_NUM(-1), _FUNC(SIN, dNode, var_idx)), var_idx);
-
-                case TG:
-                    return FuncDiff(dNode, _DIV(_1, NewOp(POWER, _FUNC(COS, dNode, var_idx), _NUM(2))), var_idx);
-
-                case CTG:
-                    return FuncDiff(dNode, _DIV(_NUM(-1), NewOp(POWER, _FUNC(SIN, dNode, var_idx), _NUM(2))), var_idx);
-
-                case ARCSIN:
-                    return FuncDiff(dNode, _DIV(_1, NewOp(SQRT, _SUB(_1, NewOp(POWER, _CL(dNode), _NUM(2))), NULL)), var_idx);
-
-                case ARCCOS:
-                    return FuncDiff(dNode, _DIV(_NUM(-1), NewOp(SQRT, _SUB(_1, NewOp(POWER, _CL(dNode), _NUM(2))), NULL)), var_idx);
-
-                case ARCTG:
-                    return FuncDiff(dNode, _DIV(_1, _ADD(_1, NewOp(POWER, _CL(dNode), _NUM(2)))), var_idx);
-
-                case ARCCTG:
-                    return FuncDiff(dNode, _DIV(_NUM(-1), _ADD(_1, NewOp(POWER, _CL(dNode), _NUM(2)))), var_idx);
-
-                case SH:
-                    return FuncDiff(dNode, _FUNC(CH, dNode, var_idx), var_idx);
-
-                case CH:
-                    return FuncDiff(dNode, _FUNC(SH, dNode, var_idx), var_idx);
-
-                case TH:
-                    return FuncDiff(dNode, _DIV(_1, NewOp(POWER, _FUNC(CH, dNode, var_idx), _NUM(2))), var_idx);
-
-                case CTH:
-                    return FuncDiff(dNode, _DIV(_NUM(-1), NewOp(POWER, _FUNC(SH, dNode, var_idx), _NUM(2))), var_idx);
-                
-                case ARCSH:
-                    return FuncDiff(dNode, _DIV(_1, NewOp(SQRT, _ADD(_1, NewOp(POWER, _CL(dNode), _NUM(2))), NULL)), var_idx);
-
-                case ARCCH:
-                    return FuncDiff(dNode, _DIV(_1, NewOp(SQRT, _SUB(NewOp(POWER, _CL(dNode), _NUM(2)), _1), NULL)), var_idx);
-
-                case ARCTH:
-                case ARCCTH:
-                    return FuncDiff(dNode, _DIV(_1, _SUB(_1, NewOp(POWER, _CL(dNode), _NUM(2)))), var_idx);
-
-                default:
-                    printf(RED "I can't count this derivative yet\n" RESET);
-                    break;
-            }
         break;
 
         default:
             printf(RED "Unknown type of node\n" RESET);
             break;
     }   
+    return NULL;
+}
+
+Node_t* DiffOp(const Node_t* dNode, ssize_t var_idx) {
+    my_assert(dNode, NULL);
+
+    switch(dNode->val.op) {
+
+        case ADD:
+            return _ADD(_DL(dNode, var_idx), _DR(dNode, var_idx));
+
+        case SUB:
+            return _SUB(_DL(dNode, var_idx), _DR(dNode, var_idx));
+
+        case MUL:
+            return _ADD(_MUL(_DL(dNode, var_idx), _CR(dNode)), _MUL(_CL(dNode), _DR(dNode, var_idx)));
+
+        case DIV:
+            return _DIV(_SUB(_MUL(_DL(dNode, var_idx), _CR(dNode)), _MUL(_DR(dNode, var_idx), _CL(dNode))),
+                        _MUL(_CR(dNode), _CR(dNode)));
+
+        case POWER:
+            return PowerDiff(dNode, var_idx);
+
+        case SQRT:
+            return FuncDiff(dNode, _DIV(_1, _MUL(_NUM(2), NewOp(SQRT, _CL(dNode), NULL))), var_idx);
+
+        case LOG: {
+            Node_t* temp = _DIV(NewOp(LN, _CR(dNode), NULL), NewOp(LN, _CL(dNode), NULL));
+            Node_t* res = Diff(temp, var_idx);
+            DestroyBranch(temp);
+
+            return res;
+        }
+
+        case LN:
+            if(dNode->left_son) return FuncDiff(dNode, _DIV(_1, _CL(dNode)), var_idx);
+            return FuncDiff(dNode, _DIV(_1, _CR(dNode)), var_idx);
+
+        case SIN:
+            return FuncDiff(dNode, _FUNC(COS, dNode, var_idx), var_idx);
+
+        case COS:
+            return FuncDiff(dNode, _MUL(_NUM(-1), _FUNC(SIN, dNode, var_idx)), var_idx);
+
+        case TG:
+            return FuncDiff(dNode, _DIV(_1, NewOp(POWER, _FUNC(COS, dNode, var_idx), _NUM(2))), var_idx);
+
+        case CTG:
+            return FuncDiff(dNode, _DIV(_NUM(-1), NewOp(POWER, _FUNC(SIN, dNode, var_idx), _NUM(2))), var_idx);
+
+        case ARCSIN:
+            return FuncDiff(dNode, _DIV(_1, NewOp(SQRT, _SUB(_1, NewOp(POWER, _CL(dNode), _NUM(2))), NULL)), var_idx);
+
+        case ARCCOS:
+            return FuncDiff(dNode, _DIV(_NUM(-1), NewOp(SQRT, _SUB(_1, NewOp(POWER, _CL(dNode), _NUM(2))), NULL)), var_idx);
+
+        case ARCTG:
+            return FuncDiff(dNode, _DIV(_1, _ADD(_1, NewOp(POWER, _CL(dNode), _NUM(2)))), var_idx);
+
+        case ARCCTG:
+            return FuncDiff(dNode, _DIV(_NUM(-1), _ADD(_1, NewOp(POWER, _CL(dNode), _NUM(2)))), var_idx);
+
+        case SH:
+            return FuncDiff(dNode, _FUNC(CH, dNode, var_idx), var_idx);
+
+        case CH:
+            return FuncDiff(dNode, _FUNC(SH, dNode, var_idx), var_idx);
+
+        case TH:
+            return FuncDiff(dNode, _DIV(_1, NewOp(POWER, _FUNC(CH, dNode, var_idx), _NUM(2))), var_idx);
+
+        case CTH:
+            return FuncDiff(dNode, _DIV(_NUM(-1), NewOp(POWER, _FUNC(SH, dNode, var_idx), _NUM(2))), var_idx);
+        
+        case ARCSH:
+            return FuncDiff(dNode, _DIV(_1, NewOp(SQRT, _ADD(_1, NewOp(POWER, _CL(dNode), _NUM(2))), NULL)), var_idx);
+
+        case ARCCH:
+            return FuncDiff(dNode, _DIV(_1, NewOp(SQRT, _SUB(NewOp(POWER, _CL(dNode), _NUM(2)), _1), NULL)), var_idx);
+
+        case ARCTH:
+        case ARCCTH:
+            return FuncDiff(dNode, _DIV(_1, _SUB(_1, NewOp(POWER, _CL(dNode), _NUM(2)))), var_idx);
+
+        default:
+            printf(RED "I can't count this derivative yet\n" RESET);
+            break;
+    }
     return NULL;
 }
 
@@ -505,17 +525,14 @@ Node_t* PowerDiff(const Node_t* dNode, ssize_t var_idx) {
         return _MUL(NewOp(POWER, _CL(dNode), _CR(dNode)), 
         _ADD(_MUL(_DR(dNode, var_idx), NewOp(LN, _CL(dNode), NULL)), 
         _MUL(_CR(dNode), _DIV(_DL(dNode, var_idx), _CL(dNode)))));
-
-    } else if (var_in_left) {
-        return _MUL(_MUL(_CR(dNode), NewOp(POWER, _CL(dNode), _SUB(_CR(dNode), _1))), _DL(dNode, var_idx));
-
-    } else if (var_in_right) {
-        return _MUL(_MUL(CopyNode(dNode, NULL), _DR(dNode, var_idx)), NewOp(LN, _CL(dNode), NULL));
-
-    } else {
-        return _0;
     }
+    if (var_in_left)
+        return _MUL(_MUL(_CR(dNode), NewOp(POWER, _CL(dNode), _SUB(_CR(dNode), _1))), _DL(dNode, var_idx));
+    if (var_in_right) 
+        return _MUL(_MUL(CopyNode(dNode, NULL), _DR(dNode, var_idx)), NewOp(LN, _CL(dNode), NULL));
+    
 
+    return _0;
 }
 
 bool is_var_in_branch(const Node_t* node, ssize_t var_idx) {
@@ -529,4 +546,43 @@ bool is_var_in_branch(const Node_t* node, ssize_t var_idx) {
         return in_left;
     
     return is_var_in_branch(node->right_son, var_idx);   
+}
+
+//--------------------------------------------- SIMPLIFICATION ------------------------------------------
+
+bool is_zero(double a) {
+    if (fabs(a) < EPSILON)
+        return true;
+    return false;
+}
+
+bool is_equal(double a, double b) {
+    if (is_zero(a - b)) 
+        return true;
+    return false;
+}
+
+Node_t* Simplify(Node_t* root) {
+    my_assert(root, NULL);
+
+    bool changed = false;
+
+    do {
+        changed = false;
+        SimplifyNode(root, &changed);
+    } while(changed);
+}
+
+Node_t* SimplifyNode(Node_t* node, bool* changed) {
+    my_assert(changed, NULL);
+    if(node == NULL) 
+        return node;
+    if(node->val.type == VAR || node->val.type == NUM)
+        return node;
+
+    if(node->left_son)
+        SimplifyNode(node->left_son, changed);
+    if(node->right_son)
+        SimplifyNode(node->right_son, changed);
+    
 }

@@ -36,7 +36,7 @@ ON_DEBUG(\
 )
 
 #define LEN 256
-
+#define EPSILON 1e-9
 //-------------------- DSL -------------------
 
 #define _NUM(val) NewNum(val)
@@ -235,3 +235,9 @@ Node_t* FuncDiff(const Node_t* dNode, Node_t* derivative, ssize_t var_idx);
 Node_t* PowerDiff(const Node_t* dNode, ssize_t var_idx);
 
 Node_t* ReadPrefix(VarTable* vars, FILE* file);
+
+Node_t* DiffOp(const Node_t* dNode, ssize_t var_idx);
+
+bool is_equal(double a, double b);
+
+bool is_zero(double a);
