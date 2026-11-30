@@ -1,3 +1,13 @@
+#pragma once
+
+#include <stdio.h>
+#include <math.h>
+#include <stdlib.h>
+#include <assert.h>
+#include <string.h>
+#include <ctype.h>
+
+
 #ifndef STOP_ASSERTS
     #define my_assert(exp, ret) if(!(exp)) {\
     \

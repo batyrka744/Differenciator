@@ -212,24 +212,23 @@ const char* ErrCode(errors err) {
     return "SWITCH ERROR ERROR";
 }
 
-void TexDumpStart(Node_t* root, VarTable* vars) {
-    FILE* file = fopen(TEX_FILE, "w");
-    my_assert(file,);
+void TexDumpStart(Node_t* root, VarTable* vars, FILE* tex_file) {
+    my_assert(tex_file,);
 
-    fprintf(file, "\\documentclass[a4paper,12pt]{article}\n"
+    fprintf(tex_file, "\\documentclass[a4paper,12pt]{article}\n"
                     "\\usepackage[utf8]{inputenc}\n"
                     "\\usepackage[russian]{babel}\n"
                     "\\usepackage{amsmath}\n\n"
                     "\\begin{document}\n");
 
 
-    fprintf(file, "\\[ ");
-    TexPrintNode(root, vars, file);
-    fprintf(file, " \\]\n");
+    fprintf(tex_file, "\\[ ");
+    TexPrintNode(root, vars, tex_file);
+    fprintf(tex_file, " \\]\n");
 
 
-    fprintf(file, "\\end{document}");
-    fclose(file);
+    fprintf(tex_file, "\\end{document}");
+    fclose(tex_file);
     system("pdflatex -quiet -output-directory=Dump_files Dump_files\\tex_dump.tex");
 }
 
@@ -315,7 +314,6 @@ void TexPrintNode(const Node_t* node, VarTable* vars, FILE* file) {
 
             break;
         }
-            
     }
 }
 

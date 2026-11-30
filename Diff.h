@@ -4,13 +4,6 @@
 
 #include "my_lib.h"
 
-#include <stdio.h>
-#include <math.h>
-#include <stdlib.h>
-#include <assert.h>
-#include <string.h>
-#include <ctype.h>
-
 //------------------------------------------------------ MACROSES -----------------------------------------------
 
 #define READ_FILE "for_read.txt"
@@ -241,3 +234,9 @@ Node_t* DiffOp(const Node_t* dNode, ssize_t var_idx);
 bool is_equal(double a, double b);
 
 bool is_zero(double a);
+
+Node_t* ReplaceWithSon(Node_t* node, Node_t* alive, bool* changed);
+
+Node_t* ReplaceWithNum(Node_t* node, double num, bool* changed);
+
+Node_t* SimpleOp(Node_t* node, bool* changed);

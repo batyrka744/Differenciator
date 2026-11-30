@@ -4,29 +4,26 @@ int main() {
 
     FILE* file_read = fopen(READ_FILE, "r");
     my_assert(file_read, -1);
+    FILE* tex_file = fopen(TEX_FILE, "w");
+    my_assert(tex_file, -1);
 
     VarTable vars = {0};
     VarTableInit(&vars, 10);
-
-    //Node_t* node = NewOp(POWER, _VAR("x", &vars), _VAR("x", &vars));
     
     Node_t* node = ReadPrefix(&vars, file_read);
     Node_t* diffed_node = Diff(node, 0);
-    TexDumpStart(diffed_node, &vars);
+    TexDumpStart(diffed_node, &vars, tex_file);
 
     DiffDump_file(node, &vars, ERR_OK, LOG_FILE, __LINE__, __func__);
+
+
+    diffed_node = Simplify(diffed_node);
+
+    DestroyBranch(diffed_node);
     DestroyBranch(node);
 
-    //TexDumpStart(node, &vars);
-    //DiffDump_file(node, &vars, ERR_OK, LOG_GRAPH, __LINE__, __func__);
-
-    //Node_t* diff_node = Diff(node, 0);
-    //TexDumpStart(diff_node, &vars);
-
-    //DestroyBranch(diff_node);
-    //DestroyBranch(node);
-
     VarTableDtor(&vars);
+    fclose(tex_file);
     fclose(file_read);
     return 0;
 }
@@ -569,20 +566,171 @@ Node_t* Simplify(Node_t* root) {
 
     do {
         changed = false;
-        SimplifyNode(root, &changed);
+        root = SimplifyNode(root, &changed);
     } while(changed);
+
+    return root;
 }
 
 Node_t* SimplifyNode(Node_t* node, bool* changed) {
     my_assert(changed, NULL);
-    if(node == NULL) 
+
+    if (node == NULL) 
         return node;
-    if(node->val.type == VAR || node->val.type == NUM)
+    if (node->val.type == VAR || node->val.type == NUM)
         return node;
 
-    if(node->left_son)
-        SimplifyNode(node->left_son, changed);
-    if(node->right_son)
-        SimplifyNode(node->right_son, changed);
+    if (node->left_son) {
+        node->left_son = SimplifyNode(node->left_son, changed);
+        node->left_son->parent = node;
+    }
+        
+    if (node->right_son) {
+        node->right_son = SimplifyNode(node->right_son, changed);
+        node->right_son->parent = node;
+    }
+
+    return SimpleOp(node, changed);
+}
+
+Node_t* SimpleOp(Node_t* node, bool* changed) {
+    my_assert(changed, NULL);
+
+
+    switch(node->val.op) {
+
+        case ADD:
+            if (node->left_son->val.type == NUM && is_zero(node->left_son->val.num)) 
+                return ReplaceWithSon(node, node->right_son, changed);
+            if (node->right_son->val.type == NUM && is_zero(node->right_son->val.num))
+                return ReplaceWithSon(node, node->left_son, changed);
+            break;
+
+        case SUB:
+            if (node->right_son->val.type == NUM && is_zero(node->right_son->val.num))
+                return ReplaceWithSon(node, node->left_son, changed);
+            break;
+
+        case MUL:
+            if (node->left_son->val.type == NUM && is_equal(node->left_son->val.num, 1.0)) 
+                return ReplaceWithSon(node, node->right_son, changed);
+            if (node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 1.0))
+                return ReplaceWithSon(node, node->left_son, changed);
+            
+
+            if (node->left_son->val.type == NUM && is_zero(node->left_son->val.num))
+                return ReplaceWithNum(node, 0, changed);
+            if (node->right_son->val.type == NUM && is_zero(node->right_son->val.num))
+                return ReplaceWithNum(node, 0, changed);
+
+            break;
+
+        case DIV:
+            if (node->left_son->val.type == NUM && is_zero(node->left_son->val.num))
+                return ReplaceWithNum(node, 0, changed);
+            if (node->right_son->val.type == NUM && is_zero(node->right_son->val.num))
+                printf(RED "Dividing on 0!!!\n" RESET);
+
+            if (node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 1.0))
+                return ReplaceWithSon(node, node->left_son, changed);
+            break;
+
+
+        case SQRT:
+        case SIN:
+        case SH:
+        case TG:
+        case TH:
+        case ARCSH:
+        case ARCSIN:
+        case ARCTG:
+        case ARCTH:
+
+            if (node->left_son && node->left_son->val.type == NUM && is_zero(node->left_son->val.num))
+                return ReplaceWithNum(node, 0, changed);
+            if (node->right_son && node->right_son->val.type == NUM && is_zero(node->right_son->val.num))
+                return ReplaceWithNum(node, 0, changed);
+            break;
+
+        case LN:
+            if ((node->left_son && node->left_son->val.type == NUM && node->left_son->val.num <= 0) || 
+                (node->right_son && node->right_son->val.type == NUM && node->right_son->val.num <= 0))
+                printf(RED "LN ODZ!!!\n" RESET);
+
+            if (node->left_son->val.type == NUM && is_equal(node->left_son->val.num, 1))
+                return ReplaceWithNum(node, 0, changed);
+            if (node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 1))
+                return ReplaceWithNum(node, 0, changed);
+            break;
+
+        case LOG:
+            if ((node->right_son->val.type == NUM && node->right_son->val.num <= 0) || 
+                (node->left_son->val.type == NUM && (node->left_son->val.num <= 0 || is_equal(node->left_son->val.num, 1))))
+                printf(RED "LOG ODZ!!!\n" RESET);
+
+            if (node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 1))
+                return ReplaceWithNum(node, 0, changed);
+            break;
+
+        
+        case POWER:
+            if (node->left_son->val.type == NUM && node->right_son->val.type == NUM &&
+                is_zero(node->right_son->val.num) && is_zero(node->right_son->val.num))
+                printf(RED "0^0\n" RESET);
+
+            else {
+                if (node->left_son->val.type == NUM && is_equal(node->left_son->val.num, 1))
+                    return ReplaceWithNum(node, 1, changed);
+                if (node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 0))
+                    return ReplaceWithNum(node, 0, changed);
+
+                if (node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 0))
+                    return ReplaceWithNum(node, 1, changed);
+
+                if (node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 0))
+                    return ReplaceWithSon(node, node->left_son, changed);
+            }
+            break; 
+        
+        case COS:
+        case CH:
+            if (node->left_son && node->left_son->val.type == NUM && is_equal(node->left_son->val.num, 0))
+                return ReplaceWithNum(node, 1, changed);
+            if (node->right_son && node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 0))
+                return ReplaceWithNum(node, 1, changed);
+            break;
+
+        default:
+            return node;
+    }
+    return node;
+}
+
+Node_t* ReplaceWithSon(Node_t* node, Node_t* alive, bool* changed) {
+    my_assert(node, NULL);
+    my_assert(alive, NULL);
+    my_assert(changed, NULL);
+
+    if (node->left_son == alive)
+        node->left_son = NULL;
+    else if (node->right_son == alive)
+        node->right_son = NULL;
     
+    alive->parent = node->parent;
+    DestroyBranch(node);
+    *changed = true;
+    return alive;
+}
+
+Node_t* ReplaceWithNum(Node_t* node, double num, bool* changed) {
+    my_assert(node, NULL);
+    my_assert(changed, NULL);
+
+    Node_t* parent = node->parent;
+    DestroyBranch(node);
+    Node_t* res = _NUM(num);
+    res->parent = parent;
+    *changed = true;
+
+    return res;
 }
