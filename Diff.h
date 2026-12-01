@@ -246,3 +246,9 @@ Node_t* ConstFold(Node_t* node, bool* changed);
 Node_t* Simplify(Node_t* root);
 
 Node_t* SimplifyNode(Node_t* node, bool* changed);
+
+double CountOpTree(const Node_t* node, ssize_t var_idx, double x0);
+
+double CountVal(const Node_t* node, ssize_t var_idx, double x0);
+
+Node_t* Taylor(const Node_t* root, VarTable* vars, ssize_t var_idx, double x0, int order);

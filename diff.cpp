@@ -16,6 +16,9 @@ int main() {
     Node_t* node = ReadPrefix(&vars, file_read);
     TexDumpFormula(node, &vars, tex_file, "Readed:");
 
+    TexDumpFormula(node, &vars, tex_file, "Taylor:");
+
+
     Node_t* diffed_node = Diff(node, 0);
     TexDumpFormula(diffed_node, &vars, tex_file, "Diffed:");
 
@@ -34,6 +37,30 @@ int main() {
     fclose(file_read);
     return 0;
 }
+
+void StartWork() {
+    printf("Добро пожаловать! Выберите, что хотите делать с функцией:\n"
+            "1. Найти производную любого порядка\n"
+            "2. Найти значение производной любого порядка в точке\n"
+            "3. Исследовать монотонность функции в точке\n"
+            "4. Исследовать выпуклость функции в точке\n"
+            "5. Найти многочлен Тейлора функции в окрестности заданной точки\n"
+            "6. Выйти\n");
+
+    int mode = 0;
+    scanf("%d", &mode);
+
+    switch(mode) {
+        
+        case 1:
+    }
+}
+
+
+
+
+
+
 
 //--------------------------------------------------- VAR_TABLE FUNCTIONS -----------------------------------------------
 
@@ -774,4 +801,151 @@ Node_t* ConstFold(Node_t* node, bool* changed) {
         }
     }
     return node;
+}
+
+//------------------------------------------------- ADDITIONS ----------------------------------------
+
+double CountVal(const Node_t* node, ssize_t var_idx, double x0) {
+    my_assert(node, NAN);
+    if (node->val.type == NUM)
+        return node->val.num;
+    if (node->val.type == VAR)
+        return x0;
+
+    return CountOpTree(node, var_idx, x0);
+}
+
+double CountOpTree(const Node_t* node, ssize_t var_idx, double x0) {
+    my_assert(node, NAN);
+    
+    switch(node->val.op) {
+
+        case ADD:
+            return CountVal(node->left_son, var_idx, x0) + CountVal(node->right_son, var_idx, x0);
+
+        case SUB:
+            return CountVal(node->left_son, var_idx, x0) - CountVal(node->right_son, var_idx, x0);
+
+        case MUL:
+            return CountVal(node->left_son, var_idx, x0) * CountVal(node->right_son, var_idx, x0);
+
+        case DIV:
+            return CountVal(node->left_son, var_idx, x0) / CountVal(node->right_son, var_idx, x0);
+
+        case POWER:
+            return pow(CountVal(node->left_son, var_idx, x0), CountVal(node->right_son, var_idx, x0));
+
+        case LOG:
+            return log(CountVal(node->left_son, var_idx, x0)) / log(CountVal(node->right_son, var_idx, x0));
+
+        case MOD: {
+            double temp = CountVal(node->left_son, var_idx, x0);
+            return temp - floor(temp / CountVal(node->right_son, var_idx, x0));
+        }
+
+
+        case SQRT:
+            return sqrt(CountVal(node->left_son, var_idx, x0));
+
+        case LN:
+            return log(CountVal(node->left_son, var_idx, x0));
+
+        case SIN:
+            return sin(CountVal(node->left_son, var_idx, x0));
+
+        case COS:
+            return cos(CountVal(node->left_son, var_idx, x0));
+
+        case TG:
+            return tan(CountVal(node->left_son, var_idx, x0));
+
+        case CTG:
+            return 1 / tan(CountVal(node->left_son, var_idx, x0));
+
+        case SH:
+            return sinh(CountVal(node->left_son, var_idx, x0));
+
+        case CH:
+            return cosh(CountVal(node->left_son, var_idx, x0));
+
+        case TH:
+            return tanh(CountVal(node->left_son, var_idx, x0));
+
+        case CTH:
+            return 1 / tanh(CountVal(node->left_son, var_idx, x0));
+
+        case ARCSIN:
+            return asin(CountVal(node->left_son, var_idx, x0));
+
+        case ARCCOS:
+            return acos(CountVal(node->left_son, var_idx, x0));
+
+        case ARCTG:
+            return atan(CountVal(node->left_son, var_idx, x0));
+
+        case ARCCTG:
+            return 1.57079632 - atan(CountVal(node->left_son, var_idx, x0));
+
+        case ARCSH:
+            return asinh(CountVal(node->left_son, var_idx, x0));
+
+        case ARCCH:
+            return acosh(CountVal(node->left_son, var_idx, x0));
+
+        case ARCTH:
+            return atanh(CountVal(node->left_son, var_idx, x0));
+
+        case ARCCTH:
+            return atanh(1.0 / CountVal(node->left_son, var_idx, x0));
+
+        case ABS:
+            return fabs(CountVal(node->left_son, var_idx, x0));
+
+        case SGN: {
+            double temp = CountVal(node->left_son, var_idx, x0);
+            if (fabs(temp) == 0) return 0;
+            return (temp > 0 ? 1 : -1);
+        }
+        default:
+            printf(RED "UNKNOWN FUNCTION\n" RESET);
+            break;
+    }
+    return NAN;
+}
+
+Node_t* Taylor(const Node_t* root, VarTable* vars, ssize_t var_idx, double x0, int order) {
+    ASSERT_OK(root, vars);
+
+    Node_t* curr = CopyNode(root, NULL);
+    Node_t* res = _0;
+    double fact = 1.0;
+
+    for (size_t k = 0; k <= order; k++) {
+        if (k > 0)
+            fact *= k;
+        double val = CountVal(curr, var_idx, x0);
+        my_assert_tell(isfinite(val), "derivative is not exist", NULL);
+
+        if (!is_zero(val)) {
+            Node_t* coeff = _DIV(_NUM(val), _NUM(fact));
+            Node_t* base = _SUB(_VAR(vars->names[var_idx], vars), _NUM(x0));
+            Node_t* power = NewOp(POWER, base, _NUM(k));
+            Node_t* term = _MUL(coeff, power);
+
+            return _ADD(res, term);
+        }
+        if (k < order) {
+            Node_t* next = Simplify(Diff(curr, var_idx));
+            DestroyBranch(curr);
+            curr = next;
+        }
+    }
+    DestroyBranch(res);
+
+    return Simplify(res);
+}
+
+size_t factorial(size_t n) {
+    if (n <= 1) return 1;
+    return n*factorial(n - 1);
 }
