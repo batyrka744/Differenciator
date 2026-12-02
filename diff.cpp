@@ -2,10 +2,16 @@
 
 int main() {
 
+    StartWork();
+
+    return 0;
+}
+
+void StartWork() {
     FILE* file_read = fopen(READ_FILE, "r");
-    my_assert(file_read, -1);
+    my_assert(file_read,);
     FILE* tex_file = fopen(TEX_FILE, "w");
-    my_assert(tex_file, -1);
+    my_assert(tex_file,);
 
     VarTable vars = {0};
     VarTableInit(&vars, 10);
@@ -16,51 +22,159 @@ int main() {
     Node_t* node = ReadPrefix(&vars, file_read);
     TexDumpFormula(node, &vars, tex_file, "Readed:");
 
-    TexDumpFormula(node, &vars, tex_file, "Taylor:");
-
-
-    Node_t* diffed_node = Diff(node, 0);
-    TexDumpFormula(diffed_node, &vars, tex_file, "Diffed:");
-
-
     DiffDump_file(node, &vars, ERR_OK, LOG_FILE, __LINE__, __func__);
 
-    diffed_node = Simplify(diffed_node);
-    TexDumpFormula(diffed_node, &vars, tex_file, "Simpled:");
+    bool break_flag = false;
+    while (!break_flag) {
+        printf("Добро пожаловать! Выберите, что хотите делать с функцией:\n"
+                "1. Найти производную любого порядка\n"
+                "2. Найти значение производной любого порядка в точке\n"
+                "3. Исследовать монотонность функции в точке\n"
+                "4. Исследовать выпуклость функции в точке\n"
+                "5. Найти многочлен Тейлора функции в окрестности заданной точки\n"
+                "6. Посчитать значение многочлена Тейлора в данной точке\n"
+                "7. Выйти\n");
 
+        int mode = 0;
+
+        if(scanf("%d", &mode) != 1)
+            break_flag = true;
+
+        switch(mode) {
+            
+            case 1: {
+                printf("Введите порядок производной\n");
+                size_t ord = 0;
+                scanf("%zu", &ord);
+
+                Node_t* curr = node;
+
+                for (size_t i = 0; i < ord; i++) {
+                    Node_t* diffed_node = Diff(curr, 0);
+                    TexDumpFormula(diffed_node, &vars, tex_file, "Diffed:");
+                    curr = diffed_node;
+                }
+                break;
+            }
+                
+
+            case 2: {
+                printf("Введите порядок производной и значение точки через пробел\n");
+                size_t ord = 0;
+                double x = 0;
+
+                scanf("%zu, %lg", &ord, &x);
+                Node_t* curr = node;
+
+                for (size_t i = 0; i < ord; i++) {
+
+                    Node_t* diffed_node = Diff(curr, 0);
+                    TexDumpFormula(diffed_node, &vars, tex_file, "Diffed:");
+
+                    diffed_node = Simplify(diffed_node);
+                    TexDumpFormula(diffed_node, &vars, tex_file, "Simpled:");
+
+                    curr = diffed_node;
+                }
+
+                double res = CountVal(curr, 0, x);
+                printf("Значение производной порядка %zu в точке %lg: f = %lg\n", ord, x, res);
+
+                break;
+            }
+                
+            case 3: {
+                printf("Введите точку из области определения функции\n");
+                double x = 0;
+                scanf("%lg", &x);
+
+                Node_t* diffed_node = Diff(node, 0);
+                TexDumpFormula(diffed_node, &vars, tex_file, "Diffed:");
+
+                double res = CountVal(diffed_node, 0, x);
+
+                if (is_zero(res)) 
+                    printf("Точка %lg является экстремумом функции\n", x);
+
+                else if (res > 0) 
+                    printf("Функция возрастает в точке %lg\n", x);
+
+                else
+                    printf("Функция убывает в точке %lg\n", x);
+
+                break;
+            }
+
+            case 4: {
+                printf("Введите точку из области определения функции\n");
+                double x = 0;
+                scanf("%lg", &x);
+
+                Node_t* diffed_node = Diff(node, 0);
+                TexDumpFormula(diffed_node, &vars, tex_file, "Diffed:");
+
+                Node_t* diffed_node2 = Diff(diffed_node2, 0);
+                TexDumpFormula(diffed_node2, &vars, tex_file, "Diffed:");
+
+                double res = CountVal(diffed_node2, 0, x);
+
+                if (is_zero(res)) 
+                    printf("Точка %lg является точкой перегиба функции\n", x);
+
+                else if (res > 0) 
+                    printf("Функция выпукла вверх в точке %lg\n", x);
+
+                else
+                    printf("Функция выпукла вниз в точке %lg\n", x);
+
+                break;
+            }
+
+            case 5: {
+                printf("Введите через пробел степень остаточного члена в форме Пеано и точку,"
+                    " в окрестности которой нужно разложить\n");
+
+                size_t order = 0;
+                double x0 = 0;
+                scanf("%zu %lg", &order, &x0);
+
+                Node_t* polinom = Taylor(node, &vars, 0, x0, order);
+                TexDumpTaylor(polinom, &vars, 0, tex_file, order, x0, "Taylor's polinom:");
+
+                break;
+            }
+
+            case 6: {
+                printf("Введите через пробел степень остаточного члена в форме Пеано точку,"
+                    " в окрестности которой нужно разложить и точку, в которой хотите посчитать значение многочлена\n");
+
+                size_t order = 0;
+                double x0 = 0;
+                double x = 0;
+
+                scanf("%zu %lg %lg", &order, &x0, &x);
+
+                Node_t* polinom = Taylor(node, &vars, 0, x0, order);
+                TexDumpTaylor(polinom, &vars, 0, tex_file, order, x0, "Taylor's polinom:");
+
+                double res = CountVal(polinom, 0, x);
+                printf("Значение многочлена в точке %lg: %lg", x, res);
+
+                break;
+            }
+
+            case 7:
+                break_flag = true;
+                break;
+        }
+    }
     TexDumpEnd(tex_file);
 
-    DestroyBranch(diffed_node);
     DestroyBranch(node);
 
     VarTableDtor(&vars);
     fclose(file_read);
-    return 0;
 }
-
-void StartWork() {
-    printf("Добро пожаловать! Выберите, что хотите делать с функцией:\n"
-            "1. Найти производную любого порядка\n"
-            "2. Найти значение производной любого порядка в точке\n"
-            "3. Исследовать монотонность функции в точке\n"
-            "4. Исследовать выпуклость функции в точке\n"
-            "5. Найти многочлен Тейлора функции в окрестности заданной точки\n"
-            "6. Выйти\n");
-
-    int mode = 0;
-    scanf("%d", &mode);
-
-    switch(mode) {
-        
-        case 1:
-    }
-}
-
-
-
-
-
-
 
 //--------------------------------------------------- VAR_TABLE FUNCTIONS -----------------------------------------------
 

@@ -35,3 +35,7 @@ void TexDumpBegin(FILE* tex_file);
 void TexDumpFormula(const Node_t* root, VarTable* vars, FILE* tex_file, const char* comment);
 
 void TexDumpEnd(FILE* tex_file);
+
+void TexDumpTaylor(const Node_t* root, VarTable* vars, size_t var_idx, FILE* tex_file, 
+                    size_t order, double x0,  const char* comment);
+                    

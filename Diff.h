@@ -252,3 +252,5 @@ double CountOpTree(const Node_t* node, ssize_t var_idx, double x0);
 double CountVal(const Node_t* node, ssize_t var_idx, double x0);
 
 Node_t* Taylor(const Node_t* root, VarTable* vars, ssize_t var_idx, double x0, int order);
+
+void StartWork();

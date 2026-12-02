@@ -235,6 +235,36 @@ void TexDumpFormula(const Node_t* root, VarTable* vars, FILE* tex_file, const ch
     fprintf(tex_file, " \\]\n\n");
 }
 
+void TexDumpTaylor(const Node_t* root, VarTable* vars, size_t var_idx, FILE* tex_file, 
+                    size_t order, double x0,  const char* comment) {
+    
+        my_assert(root,);
+    my_assert(vars,);
+    my_assert(tex_file,);
+
+    if (comment)
+        fprintf(tex_file, "%s\n", comment);
+
+    fprintf(tex_file, "\\[ ");
+    TexPrintNode(root, vars, tex_file);
+    fprintf(tex_file, " \\]\n\n");    
+
+    if (is_zero(x0)) {
+        if (order == 1)
+            fprintf(tex_file, " + o\\left(%s\\right)", vars->names[var_idx]);
+        else
+            fprintf(tex_file, " + o\\left(%s^{%d}\\right)", vars->names[var_idx], order);
+    } else {
+        char sign = (x0 < 0) ? '+' : '-';
+        if (order == 1)
+            fprintf(tex_file, " + o\\left(%s %c %lg\\right)", vars->names[var_idx], sign, fabs(x0));
+        else
+            fprintf(tex_file, " + o\\left((%s %c %lg)^{%d}\\right)", vars->names[var_idx], sign, fabs(x0), order);
+    }
+
+    fprintf(tex_file, " \\]\n\n");
+}
+
 void TexDumpEnd(FILE* tex_file) {
     my_assert(tex_file,);
 
