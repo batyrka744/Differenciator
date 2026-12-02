@@ -218,7 +218,9 @@ void TexDumpBegin(FILE* tex_file) {
     fprintf(tex_file, "\\documentclass[a4paper,12pt]{article}\n"
                       "\\usepackage[utf8]{inputenc}\n"
                       "\\usepackage[russian]{babel}\n"
-                      "\\usepackage{amsmath}\n\n"
+                      "\\usepackage[margin=1.5cm]{geometry}\n"
+                      "\\usepackage{amsmath}\n"
+                      "\\usepackage{graphicx}\n\n"
                       "\\begin{document}\n");
 }
 
@@ -230,15 +232,15 @@ void TexDumpFormula(const Node_t* root, VarTable* vars, FILE* tex_file, const ch
     if (comment)
         fprintf(tex_file, "%s\n", comment);
 
-    fprintf(tex_file, "\\[ ");
+    fprintf(tex_file, "\\[\n\\sbox0{$\\displaystyle ");
     TexPrintNode(root, vars, tex_file);
-    fprintf(tex_file, " \\]\n\n");
+    fprintf(tex_file, "$}\\ifdim\\wd0>\\linewidth\\resizebox{\\linewidth}{!}{\\usebox0}\\else\\usebox0\\fi\n\\]\n\n");
 }
 
 void TexDumpTaylor(const Node_t* root, VarTable* vars, size_t var_idx, FILE* tex_file, 
                     size_t order, double x0,  const char* comment) {
     
-        my_assert(root,);
+    my_assert(root,);
     my_assert(vars,);
     my_assert(tex_file,);
 
@@ -247,19 +249,18 @@ void TexDumpTaylor(const Node_t* root, VarTable* vars, size_t var_idx, FILE* tex
 
     fprintf(tex_file, "\\[ ");
     TexPrintNode(root, vars, tex_file);
-    fprintf(tex_file, " \\]\n\n");    
 
     if (is_zero(x0)) {
         if (order == 1)
             fprintf(tex_file, " + o\\left(%s\\right)", vars->names[var_idx]);
         else
-            fprintf(tex_file, " + o\\left(%s^{%d}\\right)", vars->names[var_idx], order);
+            fprintf(tex_file, " + o\\left(%s^{%zu}\\right)", vars->names[var_idx], order);
     } else {
         char sign = (x0 < 0) ? '+' : '-';
         if (order == 1)
             fprintf(tex_file, " + o\\left(%s %c %lg\\right)", vars->names[var_idx], sign, fabs(x0));
         else
-            fprintf(tex_file, " + o\\left((%s %c %lg)^{%d}\\right)", vars->names[var_idx], sign, fabs(x0), order);
+            fprintf(tex_file, " + o\\left((%s %c %lg)^{%zu}\\right)", vars->names[var_idx], sign, fabs(x0), order);
     }
 
     fprintf(tex_file, " \\]\n\n");
@@ -380,3 +381,37 @@ void TexPrintChild(const Node_t* parent, const Node_t* child, bool is_right, Var
     if (brackets) fprintf(file, "\\right)");
 }
 
+void PlotGraph(const Node_t* root, ssize_t var_idx, double x_min, double x_max, const char* png_path) {
+    my_assert(root,);
+    my_assert(png_path,);
+
+    FILE* data = fopen("Dump_files\\data.dat", "w");
+    my_assert(data,);
+
+    double step = (x_max - x_min) / 500.0;
+    for (double x = x_min; x <= x_max; x += step) {
+        double y = CountVal(root, var_idx, x);
+        if (isfinite(y))
+            fprintf(data, "%lg %lg\n", x, y);
+        else
+            fprintf(data, "\n");
+    }
+    fclose(data);
+
+    FILE* gp = fopen("Dump_files\\plot.gp", "w");
+    my_assert(gp,);
+
+    fprintf(gp, "set terminal pngcairo size 800,800 enhanced font 'Arial,12'\n");
+    fprintf(gp, "set output '%s'\n", png_path);
+    fprintf(gp, "set grid\n");
+    fprintf(gp, "set zeroaxis lw 1.5\n");
+    fprintf(gp, "set xlabel 'x'\n");
+    fprintf(gp, "set ylabel 'y'\n");
+    fprintf(gp, "set size ratio -1\n");
+    fprintf(gp, "set xrange [%lg:%lg]\n", x_min, x_max);
+    fprintf(gp, "set yrange [%lg:%lg]\n", x_min, x_max);
+    fprintf(gp, "plot 'Dump_files/data.dat' using 1:2 with lines lw 2 lc rgb 'blue' notitle\n");
+    fclose(gp);
+
+    system("gnuplot Dump_files\\plot.gp");
+}

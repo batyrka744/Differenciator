@@ -39,3 +39,4 @@ void TexDumpEnd(FILE* tex_file);
 void TexDumpTaylor(const Node_t* root, VarTable* vars, size_t var_idx, FILE* tex_file, 
                     size_t order, double x0,  const char* comment);
                     
+void PlotGraph(const Node_t* root, ssize_t var_idx, double x_min, double x_max, const char* png_path);

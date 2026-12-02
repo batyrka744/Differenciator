@@ -9,3 +9,5 @@ Dump_files
 *.aux
 *.log
 .vscode/
+*.dat
+*.gp

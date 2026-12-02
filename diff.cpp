@@ -1,6 +1,8 @@
 #include "Diff_dump.h"
 
 int main() {
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
 
     StartWork();
 
@@ -50,20 +52,23 @@ void StartWork() {
                 Node_t* curr = node;
 
                 for (size_t i = 0; i < ord; i++) {
-                    Node_t* diffed_node = Diff(curr, 0);
+                    Node_t* diffed_node = Simplify(Diff(curr, 0));
                     TexDumpFormula(diffed_node, &vars, tex_file, "Diffed:");
+                    if (curr != node) DestroyBranch(curr);
                     curr = diffed_node;
+                    
                 }
+                PlotGraph(curr, 0, -5.0, 5.0, "Dump_files/plot.png");
+
                 break;
             }
-                
 
             case 2: {
                 printf("Введите порядок производной и значение точки через пробел\n");
                 size_t ord = 0;
                 double x = 0;
 
-                scanf("%zu, %lg", &ord, &x);
+                scanf("%zu %lg", &ord, &x);
                 Node_t* curr = node;
 
                 for (size_t i = 0; i < ord; i++) {
@@ -73,12 +78,15 @@ void StartWork() {
 
                     diffed_node = Simplify(diffed_node);
                     TexDumpFormula(diffed_node, &vars, tex_file, "Simpled:");
+                    if (curr != node) DestroyBranch(curr);
 
                     curr = diffed_node;
                 }
-
+                
                 double res = CountVal(curr, 0, x);
                 printf("Значение производной порядка %zu в точке %lg: f = %lg\n", ord, x, res);
+                PlotGraph(curr, 0, -5.0, 5.0, "Dump_files/plot.png");
+                if (curr != node) DestroyBranch(curr);
 
                 break;
             }
@@ -102,6 +110,9 @@ void StartWork() {
                 else
                     printf("Функция убывает в точке %lg\n", x);
 
+                PlotGraph(diffed_node, 0, -5.0, 5.0, "Dump_files/plot.png");
+                DestroyBranch(diffed_node);
+
                 break;
             }
 
@@ -113,7 +124,7 @@ void StartWork() {
                 Node_t* diffed_node = Diff(node, 0);
                 TexDumpFormula(diffed_node, &vars, tex_file, "Diffed:");
 
-                Node_t* diffed_node2 = Diff(diffed_node2, 0);
+                Node_t* diffed_node2 = Diff(diffed_node, 0);
                 TexDumpFormula(diffed_node2, &vars, tex_file, "Diffed:");
 
                 double res = CountVal(diffed_node2, 0, x);
@@ -122,11 +133,15 @@ void StartWork() {
                     printf("Точка %lg является точкой перегиба функции\n", x);
 
                 else if (res > 0) 
-                    printf("Функция выпукла вверх в точке %lg\n", x);
-
-                else
                     printf("Функция выпукла вниз в точке %lg\n", x);
 
+                else
+                    printf("Функция выпукла вверх в точке %lg\n", x);
+
+                PlotGraph(diffed_node2, 0, -5.0, 5.0, "Dump_files/plot.png");
+
+                DestroyBranch(diffed_node);
+                DestroyBranch(diffed_node2);
                 break;
             }
 
@@ -140,7 +155,9 @@ void StartWork() {
 
                 Node_t* polinom = Taylor(node, &vars, 0, x0, order);
                 TexDumpTaylor(polinom, &vars, 0, tex_file, order, x0, "Taylor's polinom:");
+                PlotGraph(polinom, 0, -5.0, 5.0, "Dump_files/plot.png");
 
+                DestroyBranch(polinom);
                 break;
             }
 
@@ -159,6 +176,9 @@ void StartWork() {
 
                 double res = CountVal(polinom, 0, x);
                 printf("Значение многочлена в точке %lg: %lg", x, res);
+                PlotGraph(polinom, 0, -5.0, 5.0, "Dump_files/plot.png");
+
+                DestroyBranch(polinom);
 
                 break;
             }
@@ -807,9 +827,9 @@ Node_t* SimpleOp(Node_t* node, bool* changed) {
                 (node->right_son && node->right_son->val.type == NUM && node->right_son->val.num <= 0))
                 printf(RED "LN ODZ!!!\n" RESET);
 
-            if (node->left_son->val.type == NUM && is_equal(node->left_son->val.num, 1))
+            if (node->left_son && node->left_son->val.type == NUM && is_equal(node->left_son->val.num, 1))
                 return ReplaceWithNum(node, 0, changed);
-            if (node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 1))
+            if (node->right_son && node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 1))
                 return ReplaceWithNum(node, 0, changed);
             break;
 
@@ -950,11 +970,12 @@ double CountOpTree(const Node_t* node, ssize_t var_idx, double x0) {
             return pow(CountVal(node->left_son, var_idx, x0), CountVal(node->right_son, var_idx, x0));
 
         case LOG:
-            return log(CountVal(node->left_son, var_idx, x0)) / log(CountVal(node->right_son, var_idx, x0));
+            return log(CountVal(node->right_son, var_idx, x0)) / log(CountVal(node->left_son, var_idx, x0));
 
         case MOD: {
-            double temp = CountVal(node->left_son, var_idx, x0);
-            return temp - floor(temp / CountVal(node->right_son, var_idx, x0));
+            double l = CountVal(node->left_son, var_idx, x0);
+            double r = CountVal(node->right_son, var_idx, x0);
+            return l - floor(l / r)*r;
         }
 
 
@@ -1046,7 +1067,7 @@ Node_t* Taylor(const Node_t* root, VarTable* vars, ssize_t var_idx, double x0, i
             Node_t* power = NewOp(POWER, base, _NUM(k));
             Node_t* term = _MUL(coeff, power);
 
-            return _ADD(res, term);
+            res = _ADD(res, term);
         }
         if (k < order) {
             Node_t* next = Simplify(Diff(curr, var_idx));
@@ -1054,7 +1075,7 @@ Node_t* Taylor(const Node_t* root, VarTable* vars, ssize_t var_idx, double x0, i
             curr = next;
         }
     }
-    DestroyBranch(res);
+    DestroyBranch(curr);
 
     return Simplify(res);
 }
