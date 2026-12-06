@@ -4,28 +4,68 @@ int main() {
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
 
-    StartWork();
+    Project differentiator = {0};
+
+    init_project(&differentiator);
+    StartWork(&differentiator);
 
     return 0;
 }
 
-void StartWork() {
-    FILE* file_read = fopen(READ_FILE, "r");
-    my_assert(file_read,);
-    FILE* tex_file = fopen(TEX_FILE, "w");
-    my_assert(tex_file,);
+//------------------------------------------------ GAME FUNCTIONS ---------------------------------------
 
-    VarTable vars = {0};
-    VarTableInit(&vars, 10);
+void init_project(Project* project) {
+    my_assert(project,);
 
-    TexDumpBegin(tex_file);
+    project->file_read = fopen(READ_FILE, "r");
+    my_assert(project->file_read,);
 
+    project->tex_file = fopen(TEX_FILE, "w");
+    my_assert(project->tex_file,);
+    TexDumpBegin(project->tex_file);
+
+    project->vars = {0};
+    VarTableInit(&project->vars, 10);
     
-    Node_t* node = ReadPrefix(&vars, file_read);
-    TexDumpFormula(node, &vars, tex_file, "Readed:");
+    project->root = ReadPrefix(&project->vars, project->file_read);
+    TexDumpFormula(project->root, &project->vars, project->tex_file, "Хуй:");
 
-    DiffDump_file(node, &vars, ERR_OK, LOG_FILE, __LINE__, __func__);
+    DiffDump_file(project->root, &project->vars, ERR_OK, LOG_FILE, __LINE__, __func__);
+}
 
+void destroy_project(Project* project) {
+    my_assert(project,);
+
+    TexDumpEnd(project->tex_file);
+
+    DestroyBranch(project->root);
+
+    VarTableDtor(&project->vars);
+    fclose(project->file_read);
+}
+
+void StartWork(Project* project) {
+    my_assert(project,);
+    
+    init_project(project);
+
+    DiffDump_file(project->root, &project->vars, ERR_OK, LOG_FILE, __LINE__, __func__);
+    Play(project);
+    
+    destroy_project(project);
+}
+
+enum modes {
+    DEV = 1,
+    DEV_IN_POINT = 2,
+    MONOTONY = 3,
+    CONVEXITY = 4,
+    TAYLOR = 5,
+    TAYLOR_IN_POINT = 6,
+    EXIT = 7
+};
+
+void Play(Project* project) {
     bool break_flag = false;
     while (!break_flag) {
         printf("Добро пожаловать! Выберите, что хотите делать с функцией:\n"
@@ -44,158 +84,178 @@ void StartWork() {
 
         switch(mode) {
             
-            case 1: {
-                printf("Введите порядок производной\n");
-                size_t ord = 0;
-                scanf("%zu", &ord);
-
-                Node_t* curr = node;
-
-                for (size_t i = 0; i < ord; i++) {
-                    Node_t* diffed_node = Simplify(Diff(curr, 0));
-                    TexDumpFormula(diffed_node, &vars, tex_file, "Diffed:");
-                    if (curr != node) DestroyBranch(curr);
-                    curr = diffed_node;
-                    
-                }
-                PlotGraph(curr, 0, -5.0, 5.0, "Dump_files/plot.png");
-
+            case DEV: 
+                mode_dev(project);
                 break;
-            }
 
-            case 2: {
-                printf("Введите порядок производной и значение точки через пробел\n");
-                size_t ord = 0;
-                double x = 0;
-
-                scanf("%zu %lg", &ord, &x);
-                Node_t* curr = node;
-
-                for (size_t i = 0; i < ord; i++) {
-
-                    Node_t* diffed_node = Diff(curr, 0);
-                    TexDumpFormula(diffed_node, &vars, tex_file, "Diffed:");
-
-                    diffed_node = Simplify(diffed_node);
-                    TexDumpFormula(diffed_node, &vars, tex_file, "Simpled:");
-                    if (curr != node) DestroyBranch(curr);
-
-                    curr = diffed_node;
-                }
+            case DEV_IN_POINT: 
+                mode_dev_in_point(project);
+                break;
                 
-                double res = CountVal(curr, 0, x);
-                printf("Значение производной порядка %zu в точке %lg: f = %lg\n", ord, x, res);
-                PlotGraph(curr, 0, -5.0, 5.0, "Dump_files/plot.png");
-                if (curr != node) DestroyBranch(curr);
-
+            case MONOTONY: 
+                mode_monotony(project);
                 break;
-            }
-                
-            case 3: {
-                printf("Введите точку из области определения функции\n");
-                double x = 0;
-                scanf("%lg", &x);
 
-                Node_t* diffed_node = Diff(node, 0);
-                TexDumpFormula(diffed_node, &vars, tex_file, "Diffed:");
-
-                double res = CountVal(diffed_node, 0, x);
-
-                if (is_zero(res)) 
-                    printf("Точка %lg является экстремумом функции\n", x);
-
-                else if (res > 0) 
-                    printf("Функция возрастает в точке %lg\n", x);
-
-                else
-                    printf("Функция убывает в точке %lg\n", x);
-
-                PlotGraph(diffed_node, 0, -5.0, 5.0, "Dump_files/plot.png");
-                DestroyBranch(diffed_node);
-
+            case CONVEXITY: 
+                mode_convexity(project);
                 break;
-            }
 
-            case 4: {
-                printf("Введите точку из области определения функции\n");
-                double x = 0;
-                scanf("%lg", &x);
-
-                Node_t* diffed_node = Diff(node, 0);
-                TexDumpFormula(diffed_node, &vars, tex_file, "Diffed:");
-
-                Node_t* diffed_node2 = Diff(diffed_node, 0);
-                TexDumpFormula(diffed_node2, &vars, tex_file, "Diffed:");
-
-                double res = CountVal(diffed_node2, 0, x);
-
-                if (is_zero(res)) 
-                    printf("Точка %lg является точкой перегиба функции\n", x);
-
-                else if (res > 0) 
-                    printf("Функция выпукла вниз в точке %lg\n", x);
-
-                else
-                    printf("Функция выпукла вверх в точке %lg\n", x);
-
-                PlotGraph(diffed_node2, 0, -5.0, 5.0, "Dump_files/plot.png");
-
-                DestroyBranch(diffed_node);
-                DestroyBranch(diffed_node2);
+            case TAYLOR: 
+                mode_taylor(project);
                 break;
-            }
 
-            case 5: {
-                printf("Введите через пробел степень остаточного члена в форме Пеано и точку,"
-                    " в окрестности которой нужно разложить\n");
-
-                size_t order = 0;
-                double x0 = 0;
-                scanf("%zu %lg", &order, &x0);
-
-                Node_t* polinom = Taylor(node, &vars, 0, x0, order);
-                TexDumpTaylor(polinom, &vars, 0, tex_file, order, x0, "Taylor's polinom:");
-                PlotGraph(polinom, 0, -5.0, 5.0, "Dump_files/plot.png");
-
-                DestroyBranch(polinom);
+            case TAYLOR_IN_POINT: 
+                mode_taylor_in_point(project);
                 break;
-            }
 
-            case 6: {
-                printf("Введите через пробел степень остаточного члена в форме Пеано точку,"
-                    " в окрестности которой нужно разложить и точку, в которой хотите посчитать значение многочлена\n");
-
-                size_t order = 0;
-                double x0 = 0;
-                double x = 0;
-
-                scanf("%zu %lg %lg", &order, &x0, &x);
-
-                Node_t* polinom = Taylor(node, &vars, 0, x0, order);
-                TexDumpTaylor(polinom, &vars, 0, tex_file, order, x0, "Taylor's polinom:");
-
-                double res = CountVal(polinom, 0, x);
-                printf("Значение многочлена в точке %lg: %lg", x, res);
-                PlotGraph(polinom, 0, -5.0, 5.0, "Dump_files/plot.png");
-
-                DestroyBranch(polinom);
-
-                break;
-            }
-
-            case 7:
+            case EXIT:
                 break_flag = true;
                 break;
         }
     }
-    TexDumpEnd(tex_file);
-
-    DestroyBranch(node);
-
-    VarTableDtor(&vars);
-    fclose(file_read);
 }
 
+//----------------------------------------------- MODES' FUNCTIONS ---------------------------------------
+
+void mode_dev(Project* project) {
+    my_assert(project,);
+
+    printf("Введите порядок производной\n");
+    size_t ord = 0;
+    scanf("%zu", &ord);
+
+    Node_t* curr = project->root;
+
+    for (size_t i = 0; i < ord; i++) {
+        Node_t* diffed_node = Simplify(Diff(curr, 0));
+            TexDumpFormula(diffed_node, &project->vars, project->tex_file, "Diffed:");
+    
+        if (curr != project->root) 
+            DestroyBranch(curr);
+        curr = diffed_node;
+    }
+    PlotGraph(curr, 0, -5.0, 5.0, PLOT);
+}
+
+void mode_dev_in_point(Project* project) {
+    my_assert(project,);
+
+    printf("Введите порядок производной и значение точки через пробел\n");
+    size_t ord = 0;
+    double x = 0;
+
+    scanf("%zu %lg", &ord, &x);
+    Node_t* curr = project->root;
+
+    for (size_t i = 0; i < ord; i++) {
+
+        Node_t* diffed_node = Diff(curr, 0);
+        TexDumpFormula(diffed_node, &project->vars, project->tex_file, "Diffed:");
+
+        diffed_node = Simplify(diffed_node);
+        TexDumpFormula(diffed_node, &project->vars, project->tex_file, "Simpled:");
+        if (curr != project->root) DestroyBranch(curr);
+
+        curr = diffed_node;
+    }
+    
+    double res = CountVal(curr, 0, x);
+    printf("Значение производной порядка %zu в точке %lg: f = %lg\n", ord, x, res);
+    PlotGraph(curr, 0, -5.0, 5.0, PLOT);
+    if (curr != project->root) DestroyBranch(curr);
+}
+
+void mode_monotony(Project* project) {
+    my_assert(project,);
+    
+    printf("Введите точку из области определения функции\n");
+    double x = 0;
+    scanf("%lg", &x);
+
+    Node_t* diffed_node = Diff(project->root, 0);
+    TexDumpFormula(diffed_node, &project->vars, project->tex_file, "Diffed:");
+
+    double res = CountVal(diffed_node, 0, x);
+
+    if (is_zero(res)) 
+        printf("Точка %lg является экстремумом функции\n", x);
+    else if (res > 0) 
+        printf("Функция возрастает в точке %lg\n", x);
+    else
+        printf("Функция убывает в точке %lg\n", x);
+
+    PlotGraph(diffed_node, 0, -5.0, 5.0, PLOT);
+    DestroyBranch(diffed_node);
+}
+
+void mode_convexity(Project* project) {
+    my_assert(project,);
+    
+    printf("Введите точку из области определения функции\n");
+    double x = 0;
+    scanf("%lg", &x);
+
+    Node_t* diffed_node = Diff(project->root, 0);
+    TexDumpFormula(diffed_node, &project->vars, project->tex_file, "Diffed:");
+
+    Node_t* diffed_node2 = Diff(diffed_node, 0);
+    TexDumpFormula(diffed_node2, &project->vars, project->tex_file, "Diffed:");
+
+    double res = CountVal(diffed_node2, 0, x);
+
+    if (is_zero(res)) 
+        printf("Точка %lg является точкой перегиба функции\n", x);
+
+    else if (res > 0) 
+        printf("Функция выпукла вниз в точке %lg\n", x);
+
+    else
+        printf("Функция выпукла вверх в точке %lg\n", x);
+
+    PlotGraph(diffed_node2, 0, -5.0, 5.0, PLOT);
+
+    DestroyBranch(diffed_node);
+    DestroyBranch(diffed_node2);
+}
+
+void mode_taylor(Project* project) {
+    my_assert(project,);
+    
+    printf("Введите через пробел степень остаточного члена в форме Пеано и точку,"
+            " в окрестности которой нужно разложить\n");
+
+    size_t order = 0;
+    double x0 = 0;
+    scanf("%zu %lg", &order, &x0);
+
+    Node_t* polinom = Taylor(project->root, &project->vars, 0, x0, order);
+    TexDumpTaylor(polinom, &project->vars, 0, project->tex_file, order, x0, "Taylor's polinom:");
+    PlotGraph(polinom, 0, -5.0, 5.0, PLOT);
+
+    DestroyBranch(polinom);
+}
+
+void mode_taylor_in_point(Project* project) {
+    my_assert(project,);
+    
+    printf("Введите через пробел степень остаточного члена в форме Пеано точку,"
+            " в окрестности которой нужно разложить и точку, в которой хотите посчитать значение многочлена\n");
+
+    size_t order = 0;
+    double x0 = 0;
+    double x = 0;
+
+    scanf("%zu %lg %lg", &order, &x0, &x);
+
+    Node_t* polinom = Taylor(project->root, &project->vars, 0, x0, order);
+    TexDumpTaylor(polinom, &project->vars, 0, project->tex_file, order, x0, "Taylor's polinom:");
+
+    double res = CountVal(polinom, 0, x);
+    printf("Значение многочлена в точке %lg: %lg", x, res);
+    PlotGraph(polinom, 0, -5.0, 5.0, PLOT);
+
+    DestroyBranch(polinom);
+}
 //--------------------------------------------------- VAR_TABLE FUNCTIONS -----------------------------------------------
 
 errors VarTableInit(VarTable* table, size_t capacity) {
@@ -288,7 +348,7 @@ ssize_t find_op_by_name(const char* name) {
     return NOT_FOUNDED;
 }
 
-//-------------------------------------------------- NODE FUNCTIONS ------------------------------------------
+//-------------------------------------------------- NODE FUNCTIONS --------------------------------------------
 
 Node_t* NewNode(un_val value, Node_t* left, Node_t* right) {
     //некоторые узлы могут быть без сыновей, поэтому нет ассертов
@@ -322,12 +382,11 @@ Node_t* NewNode(un_val value, Node_t* left, Node_t* right) {
     node->left_son = left;
     node->right_son = right;
 
-    if(node->left_son) {
+    if(node->left_son) 
         node->left_son->parent = node;
-    }
-    if(node->right_son) {
+    
+    if(node->right_son) 
         node->right_son->parent = node;
-    }
 
     return node;
 }
@@ -564,8 +623,6 @@ Node_t* Diff(const Node_t* dNode, ssize_t var_idx) {
             return DiffOp(dNode, var_idx);
             
 
-        break;
-
         default:
             printf(RED "Unknown type of node\n" RESET);
             break;
@@ -696,7 +753,6 @@ Node_t* PowerDiff(const Node_t* dNode, ssize_t var_idx) {
     if (var_in_right) 
         return _MUL(_MUL(CopyNode(dNode, NULL), _DR(dNode, var_idx)), NewOp(LN, _CL(dNode), NULL));
     
-
     return _0;
 }
 
@@ -1080,7 +1136,8 @@ Node_t* Taylor(const Node_t* root, VarTable* vars, ssize_t var_idx, double x0, i
     return Simplify(res);
 }
 
-size_t factorial(size_t n) {
+size_t factorial(int n) {
+    my_assert_tell(n >= 0, "Factorial of a negative number", 0);
     if (n <= 1) return 1;
     return n*factorial(n - 1);
 }

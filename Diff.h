@@ -7,7 +7,8 @@
 
 //------------------------------------------------------ MACROSES -----------------------------------------------
 
-#define READ_FILE "for_read.txt"
+#define READ_FILE "Reading\\for_read.txt"
+#define PLOT "Dump_files/plot.png"
 #define NUM_OF_VARS 3
 #define MAX_TREE_NODES 1000
 #define NOT_FOUNDED -1
@@ -186,7 +187,13 @@ struct VarTable {
     size_t capacity;
 };
 
+struct Project {
+    FILE* file_read;
+    FILE* tex_file;
 
+    VarTable vars;
+    Node_t* root;
+};
 
 
 //------------------------------------------------- FUNCTION DECLARATIONS -----------------------------------------------
@@ -255,4 +262,22 @@ double CountVal(const Node_t* node, ssize_t var_idx, double x0);
 
 Node_t* Taylor(const Node_t* root, VarTable* vars, ssize_t var_idx, double x0, int order);
 
-void StartWork();
+void StartWork(Project* project);
+
+void init_project(Project* project);
+
+void destroy_project(Project* project);
+
+void Play(Project* project);
+
+void mode_dev(Project* project);
+
+void mode_dev_in_point(Project* project);
+
+void mode_monotony(Project* project);
+
+void mode_convexity(Project* project);
+
+void mode_taylor(Project* project);
+
+void mode_taylor_in_point(Project* project);

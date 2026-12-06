@@ -1,5 +1,4 @@
 #include "Diff_dump.h"
-//#define FULL_DUMP
 
 
 void DiffDumpGraph(Node_t* root, VarTable* vars, const char* reason) {
@@ -7,7 +6,7 @@ void DiffDumpGraph(Node_t* root, VarTable* vars, const char* reason) {
     my_assert(vars != NULL,);
     my_assert(reason != NULL,);
 
-    FILE* file = fopen("Dump_files\\graph_dump.dot", "w");
+    FILE* file = fopen(DOT_FILE, "w");
     my_assert(file != NULL,);
 
     fprintf(file, "digraph Tree {\n");
@@ -31,7 +30,9 @@ void DiffDumpGraph(Node_t* root, VarTable* vars, const char* reason) {
     fprintf(file, "}\n");
     fclose(file);
 
-    system("dot -Tpng Dump_files\\graph_dump.dot -o Dump_files\\graph.png");
+    char command[LEN] = "";
+    sprintf(command, "dot -Tpng %s -o %s", DOT_FILE, GRAPH_PNG);
+    system(command);
 }
 
 
@@ -271,7 +272,9 @@ void TexDumpEnd(FILE* tex_file) {
 
     fprintf(tex_file, "\\end{document}\n");
     fclose(tex_file);
-    system("pdflatex -quiet -output-directory=Dump_files Dump_files\\tex_dump.tex");
+    char command[LEN] = "";
+    sprintf(command, "pdflatex -quiet -output-directory=%s %s", DIRECTORY, TEX);
+    system(command);
 }
 
 void TexPrintNode(const Node_t* node, VarTable* vars, FILE* file) {
@@ -385,7 +388,7 @@ void PlotGraph(const Node_t* root, ssize_t var_idx, double x_min, double x_max, 
     my_assert(root,);
     my_assert(png_path,);
 
-    FILE* data = fopen("Dump_files\\data.dat", "w");
+    FILE* data = fopen(DAT_FILE, "w");
     my_assert(data,);
 
     double step = (x_max - x_min) / 500.0;

@@ -2,6 +2,13 @@
 
 #include "Diff.h"
 
+//#define FULL_DUMP
+#define DOT_FILE "Dump_files\\graph_dump.dot"
+#define GRAPH_PNG "Dump_files\\graph.png"
+#define DIRECTORY "Dump_files"
+#define TEX "Dump_files\\tex_dump.tex"
+#define DAT_FILE "Dump_files\\data.dat"
+
 #define LIGHT_GREEN_RGB "#90EE90"
 #define YELLOW_RGB "#FFA500"
 #define LIGHT_BLUE_RGB "#87CEFA"
