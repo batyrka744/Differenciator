@@ -62,7 +62,8 @@ enum modes {
     CONVEXITY = 4,
     TAYLOR = 5,
     TAYLOR_IN_POINT = 6,
-    EXIT = 7
+    FULL = 7,
+    EXIT = 8
 };
 
 void Play(Project* project) {
@@ -75,7 +76,8 @@ void Play(Project* project) {
                 "4. Исследовать выпуклость функции в точке\n"
                 "5. Найти многочлен Тейлора функции в окрестности заданной точки\n"
                 "6. Посчитать значение многочлена Тейлора в данной точке\n"
-                "7. Выйти\n");
+                "7. Полное исследование функции\n"
+                "8. Выйти\n");
 
         int mode = 0;
 
@@ -108,6 +110,9 @@ void Play(Project* project) {
                 mode_taylor_in_point(project);
                 break;
 
+            case FULL:
+
+
             case EXIT:
                 break_flag = true;
                 break;
@@ -116,6 +121,11 @@ void Play(Project* project) {
 }
 
 //----------------------------------------------- MODES' FUNCTIONS ---------------------------------------
+void mode_full(Project* project) {
+    my_assert(project,);
+
+    //special reader
+}
 
 void mode_dev(Project* project) {
     my_assert(project,);
@@ -134,7 +144,7 @@ void mode_dev(Project* project) {
             DestroyBranch(curr);
         curr = diffed_node;
     }
-    PlotGraph(curr, 0, -5.0, 5.0, PLOT);
+    PlotGraph(curr, 0, &project->vars, -5.0, 5.0, PLOT);
 }
 
 void mode_dev_in_point(Project* project) {
@@ -161,7 +171,7 @@ void mode_dev_in_point(Project* project) {
     
     double res = CountVal(curr, 0, x);
     printf("Значение производной порядка %zu в точке %lg: f = %lg\n", ord, x, res);
-    PlotGraph(curr, 0, -5.0, 5.0, PLOT);
+    PlotGraph(curr, 0, &project->vars, -5.0, 5.0, PLOT);
     if (curr != project->root) DestroyBranch(curr);
 }
 
@@ -184,7 +194,7 @@ void mode_monotony(Project* project) {
     else
         printf("Функция убывает в точке %lg\n", x);
 
-    PlotGraph(diffed_node, 0, -5.0, 5.0, PLOT);
+    PlotGraph(diffed_node, 0, &project->vars, -5.0, 5.0, PLOT);
     DestroyBranch(diffed_node);
 }
 
@@ -212,7 +222,7 @@ void mode_convexity(Project* project) {
     else
         printf("Функция выпукла вверх в точке %lg\n", x);
 
-    PlotGraph(diffed_node2, 0, -5.0, 5.0, PLOT);
+    PlotGraph(diffed_node2, 0, &project->vars, -5.0, 5.0, PLOT);
 
     DestroyBranch(diffed_node);
     DestroyBranch(diffed_node2);
@@ -230,7 +240,7 @@ void mode_taylor(Project* project) {
 
     Node_t* polinom = Taylor(project->root, &project->vars, 0, x0, order);
     TexDumpTaylor(polinom, &project->vars, 0, project->tex_file, order, x0, "Taylor's polinom:");
-    PlotGraph(polinom, 0, -5.0, 5.0, PLOT);
+    PlotTaylorGraph(project->root, polinom, &project->vars, 0, x0, 5.0, PLOT);
 
     DestroyBranch(polinom);
 }
@@ -252,7 +262,7 @@ void mode_taylor_in_point(Project* project) {
 
     double res = CountVal(polinom, 0, x);
     printf("Значение многочлена в точке %lg: %lg", x, res);
-    PlotGraph(polinom, 0, -5.0, 5.0, PLOT);
+    PlotTaylorGraph(project->root, polinom, &project->vars, 0, x0, 5.0, PLOT);
 
     DestroyBranch(polinom);
 }

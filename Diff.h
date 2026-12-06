@@ -70,7 +70,6 @@ enum errors {
     ERR_UNKNOWN_NODE_TYPE = 6
 };
 
-
 enum node_type {NUM = 1, VAR = 2, OP = 3};
 
 //---------------- OP TYPE ------------
@@ -194,7 +193,6 @@ struct Project {
     VarTable vars;
     Node_t* root;
 };
-
 
 //------------------------------------------------- FUNCTION DECLARATIONS -----------------------------------------------
 

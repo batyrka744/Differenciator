@@ -384,7 +384,7 @@ void TexPrintChild(const Node_t* parent, const Node_t* child, bool is_right, Var
     if (brackets) fprintf(file, "\\right)");
 }
 
-void PlotGraph(const Node_t* root, ssize_t var_idx, double x_min, double x_max, const char* png_path) {
+void PlotGraph(const Node_t* root, ssize_t var_idx, VarTable* vars, double x_min, double x_max, const char* png_path) {
     my_assert(root,);
     my_assert(png_path,);
 
@@ -413,8 +413,275 @@ void PlotGraph(const Node_t* root, ssize_t var_idx, double x_min, double x_max, 
     fprintf(gp, "set size ratio -1\n");
     fprintf(gp, "set xrange [%lg:%lg]\n", x_min, x_max);
     fprintf(gp, "set yrange [%lg:%lg]\n", x_min, x_max);
-    fprintf(gp, "plot 'Dump_files/data.dat' using 1:2 with lines lw 2 lc rgb 'blue' notitle\n");
+
+    fprintf(gp, "set samples 1000\n");
+    fprintf(gp, "plot ");
+    GnuplotPrintNode(root, vars, gp);
+    fprintf(gp, " with lines lw 2 lc rgb 'blue' notitle\n");
+
+    //fprintf(gp, "plot 'Dump_files/data.dat' using 1:2 with lines lw 2 lc rgb 'blue' notitle\n");
+
     fclose(gp);
 
     system("gnuplot Dump_files\\plot.gp");
+}
+
+void PlotTaylorGraph(const Node_t* orig, const Node_t* taylor, VarTable* vars, ssize_t var_idx,
+                     double x0, double radius, const char* png_path) {
+    my_assert(orig,);
+    my_assert(taylor,);
+    my_assert(vars,);
+    my_assert(png_path,);
+
+    double x_min = x0 - radius;
+    double x_max = x0 + radius;
+
+    double y0 = CountVal(orig, var_idx, x0);
+    if (!isfinite(y0))
+        y0 = 0.0;
+
+    double y_min = y0 - radius;
+    double y_max = y0 + radius;
+
+    FILE* gp = fopen("Dump_files\\plot.gp", "w");
+    my_assert(gp,);
+
+    fprintf(gp, "set terminal pngcairo size 800,800 enhanced font 'Arial,12'\n");
+    fprintf(gp, "set output '%s'\n", png_path);
+    fprintf(gp, "set grid\n");
+    fprintf(gp, "set zeroaxis lw 1.5\n");
+    fprintf(gp, "set xlabel 'x'\n");
+    fprintf(gp, "set ylabel 'y'\n");
+    fprintf(gp, "set size ratio -1\n");
+    fprintf(gp, "set xrange [%lg:%lg]\n", x_min, x_max);
+    fprintf(gp, "set yrange [%lg:%lg]\n", y_min, y_max);
+    fprintf(gp, "set samples 1000\n");
+
+    fprintf(gp, "plot ");
+    GnuplotPrintNode(orig, vars, gp);
+    fprintf(gp, " with lines lw 2 lc rgb 'blue' title 'f(x)', ");
+    GnuplotPrintNode(taylor, vars, gp);
+    fprintf(gp, " with lines lw 2 dt 2 lc rgb 'red' title 'Taylor'\n");
+
+    fclose(gp);
+
+    system("gnuplot Dump_files\\plot.gp");
+}
+
+void GnuplotPrintNode(const Node_t* node, VarTable* vars, FILE* file) {
+    if (!node) return;
+
+    switch (node->val.type) {
+        case NUM:
+            fprintf(file, "(%.10f)", node->val.num);
+            break;
+
+        case VAR:
+            fprintf(file, "x");
+            break;
+
+        case OP:
+
+            switch (node->val.op) {
+
+                case ADD:
+                    fprintf(file, "(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, "+");
+                    GnuplotPrintNode(node->right_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case SUB:
+                    fprintf(file, "(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, "-");
+                    GnuplotPrintNode(node->right_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case MUL:
+                    fprintf(file, "(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, "*");
+                    GnuplotPrintNode(node->right_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case DIV:
+                    fprintf(file, "(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, "/");
+                    GnuplotPrintNode(node->right_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case POWER:
+                    fprintf(file, "(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, "**");
+                    GnuplotPrintNode(node->right_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case LOG:
+                    fprintf(file, "(log(");
+                    GnuplotPrintNode(node->right_son, vars, file);
+                    fprintf(file, ")/log(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, "))");
+
+                    break;
+
+                case LN:
+                    fprintf(file, "log(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case SQRT:
+                    fprintf(file, "sqrt(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case SIN:
+                    fprintf(file, "sin(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case COS:
+                    fprintf(file, "cos(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case TG:
+                    fprintf(file, "tan(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case CTG:
+                    fprintf(file, "(1.0/tan(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, "))");
+
+                    break;
+
+                case ARCSIN:
+                    fprintf(file, "asin(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case ARCCOS:
+                    fprintf(file, "acos(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case ARCTG:
+                    fprintf(file, "atan(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case ARCCTG:
+                    fprintf(file, "(pi/2.0-atan(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, "))");
+
+                    break;
+
+                case SH:
+                    fprintf(file, "sinh(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case CH:
+                    fprintf(file, "cosh(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case TH:
+                    fprintf(file, "tanh(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case CTH:
+                    fprintf(file, "(1.0/tanh(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, "))");
+
+                    break;
+
+                case ARCSH:
+                    fprintf(file, "asinh(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case ARCCH:
+                    fprintf(file, "acosh(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case ARCTH:
+                    fprintf(file, "atanh(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case ARCCTH:
+                    fprintf(file, "atanh(1.0/(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, "))");
+
+                    break;
+
+                case ABS:
+                    fprintf(file, "abs(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                case SGN:
+                    fprintf(file, "sgn(");
+                    GnuplotPrintNode(node->left_son, vars, file);
+                    fprintf(file, ")");
+
+                    break;
+
+                default:
+                    fprintf(file, "0.0");
+                    break;
+            }
+            break;
+    }
 }
