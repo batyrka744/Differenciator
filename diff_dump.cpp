@@ -1,5 +1,5 @@
 #include "Diff_dump.h"
-
+#define FULL_DUMP
 
 void DiffDumpGraph(Node_t* root, VarTable* vars, const char* reason) {
     my_assert(root != NULL,);
@@ -278,7 +278,7 @@ void TexDumpEnd(FILE* tex_file) {
 }
 
 void TexPrintNode(const Node_t* node, VarTable* vars, FILE* file) {
-    ASSERT_OK(dNode, vars);
+    ASSERT_OK(node, vars);
 
     my_assert(file,);
     if (!node) return;

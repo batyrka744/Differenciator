@@ -1,76 +1,169 @@
 #include "Diff_reader.h"
 
-type_t GetG(const char* str) {
-    my_assert(str, -1);
+void RecReading(Project* project) {
+    my_assert(project,);
+    my_assert(project->file_read != NULL,);
 
-    s = str;
-    p = 0;
-    type_t val = GetE();
-    if (s[p] != '$')
+    fgets(project->read_str, LEN, project->file_read);
+
+    project->p = 0;
+    project->root = GetG(project);
+}
+
+Node_t* GetG(Project* project) {
+    my_assert(project, NULL);
+
+    Node_t* val = GetE(project);
+
+    if (project->read_str[project->p] != '$')
         SyntaxError();
-    p++;
+
+    project->p++;
     return val;
 }
 
-type_t GetE() {
-    type_t val = GetT();
-    while (s[p] == '+' || s[p] == '-') {
-        type_t op = s[p];
-        p++;
-        type_t val2 = GetT();
+Node_t* GetE(Project* project) {
+    my_assert(project, NULL);
+    Node_t* val = GetT(project);
+
+    while (project->read_str[project->p] == '+' || project->read_str[project->p] == '-') {
+        char op = project->read_str[project->p];
+        project->p++;
+
+        Node_t* val2 = GetT(project);
+
         if (op == '+')
-            val += val2;
+            val = _ADD(val, val2);
         else
-            val -= val2;
+            val = _SUB(val, val2);
     }
     return val;
 }
 
-type_t GetT() {
-    type_t val = GetP();
-    while (s[p] == '*' || s[p] == '/') {
-        type_t op = s[p];
-        p++;
-        type_t val2 = GetP();
+Node_t* GetT(Project* project) {
+    my_assert(project, NULL);
+
+    Node_t* val = GetS(project);
+    while (project->read_str[project->p] == '*' || project->read_str[project->p] == '/') {
+        char op = project->read_str[project->p];
+        project->p++;
+
+        Node_t* val2 = GetS(project);
+        
         if (op == '*')
-            val *= val2;
-        else {
-            if (val2 == 0) {
+            val = _MUL(val, val2);
+        else { 
+            if (val2->val.type == NUM && val2->val.num == 0) {
                 printf(RED "division by 0\n" RESET);
                 return val2;
             }
-            val /= val2; 
+            val = _DIV(val, val2); 
         }
-           
     }
     return val;
 }
 
-type_t GetP() {
-    if (s[p] == '(') {
-        p++;
-        type_t val = GetE();
-        if (s[p] != ')') {
+Node_t* GetS(Project* project) {
+    my_assert(project, NULL);
+
+    Node_t* val = GetP(project);
+    while (project->read_str[project->p] == '^') {
+        char op = project->read_str[project->p];
+        project->p++;
+
+        Node_t* val2 = GetP(project);
+        
+        val = NewOp(POWER, val, val2);
+    }
+    return val;
+}
+
+Node_t* GetP(Project* project) {
+    my_assert(project, NULL);
+
+    if (project->read_str[project->p] == '(') {
+
+        project->p++;
+        Node_t* val = GetE(project);
+
+        if (project->read_str[project->p] != ')')
             SyntaxError();
-            exit(-1);
-        }
-        p++;
+
+        project->p++;
         return val;
     }
-    return GetN();
+
+    if (project->read_str[project->p] == '-') {
+        project->p++;
+        return _MUL(_NUM(-1), GetP(project));
+    }
+    
+    if(isalpha(project->read_str[project->p]) || project->read_str[project->p] == '_')
+        return GetI(project);
+
+    return GetN(project);
 }
 
-type_t GetN() {
+Node_t* GetN(Project* project) {
+    my_assert(project, NULL);
+
     type_t val = 0;
     
-    while ('0' <= s[p] && s[p] <= '9') {
-        val = val*10  + s[p] - '0';
-        p++;
+    int old_p = project->p;
+    while ('0' <= project->read_str[project->p] && project->read_str[project->p] <= '9') {
+        val = val*10  + project->read_str[project->p] - '0';
+        project->p++;
     }
-    //sdvig obrabotat
-    return val;
+    if (project->p == old_p)
+        SyntaxError();
+
+    return _NUM(val);
 }
 
 void SyntaxError() {
     printf("ERR\n");
+    exit(-1);
+}
+
+Node_t* GetI(Project* project) {
+    my_assert(project, NULL);
+
+    char name[LEN] = "";
+
+    GetId(project, name);
+
+    if (project->read_str[project->p] != '(') 
+        return _VAR(name, &project->vars);
+    
+    project->p++;
+
+    Node_t* left = GetE(project);
+    Node_t* right = NULL;
+
+    if (project->read_str[project->p] == ',') {
+        project->p++;
+        right = GetE(project);
+    }
+
+    if (project->read_str[project->p] != ')')
+        SyntaxError();
+
+    project->p++;
+    ssize_t founded = find_op_by_name(name);
+    my_assert(founded >= 0, NULL);
+
+    return NewOp(OP_TABLE[founded].type, left, right);
+}
+
+void GetId(Project* project, char* str) {
+    my_assert(project,);
+    my_assert(str,);
+
+    if (!isalpha(project->read_str[project->p]) && project->read_str[project->p] != '_')
+        SyntaxError();
+
+    for (size_t i = 0; isalnum(project->read_str[project->p]) || project->read_str[project->p] == '_'; i++) {
+        str[i] = project->read_str[project->p];
+        project->p++;
+    }
 }

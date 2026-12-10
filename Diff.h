@@ -5,6 +5,8 @@
 #include "my_lib.h"
 #include <windows.h>
 
+#include <time.h>
+
 //------------------------------------------------------ MACROSES -----------------------------------------------
 
 #define READ_FILE "Reading\\for_read.txt"
@@ -192,6 +194,36 @@ struct Project {
 
     VarTable vars;
     Node_t* root;
+    size_t var_idx;
+
+    char read_str[LEN];
+    int p;
+};
+
+static const char* phrases[] = {
+    "Очевидно, что:",
+    "Действительно:",
+    "Оставив преобразования в качестве упражнения читателю, получаем:",
+    "После несложных преобразований получим",
+    "Из дошкольного курса арифметики:",
+    "Немного упростим выражение:",
+    "Вспомнив аксиомы планиметрии, нетрудно заметить, что:",
+    "Вспомнив доказательство великой теоремы Ферма:",
+    "Невооружённым глазом видно, что:",
+    "Опустив элементарные преобразования:",
+    "Из неравенства треугольника следует, что:",
+    "Как нетрудно убедиться:",
+    "Из вышесказанного немедленно вытекает, что:",
+    "Само собой разумется:",
+    "Тривиальным образом:",
+    "Аналогично:",
+    "Читателю предлагается самостоятельно убедиться в том, что:",
+    "Простые алгебраические выкладки приводят нас к",
+    "По индукции легко показать, что:",
+    "Без ограничения общности, можно считать, что:",
+    "В самом деле:",
+    "Доказательство этого факта выходит за рамки нашего курса:",
+    "Интересующийся читатель может найти доказательство в литературе того, что"
 };
 
 //------------------------------------------------- FUNCTION DECLARATIONS -----------------------------------------------
@@ -250,7 +282,7 @@ Node_t* SimpleOp(Node_t* node, bool* changed);
 
 Node_t* ConstFold(Node_t* node, bool* changed);
 
-Node_t* Simplify(Node_t* root);
+Node_t* Simplify(Node_t* root, VarTable* vars, FILE* tex_file);
 
 Node_t* SimplifyNode(Node_t* node, bool* changed);
 
@@ -258,7 +290,7 @@ double CountOpTree(const Node_t* node, ssize_t var_idx, double x0);
 
 double CountVal(const Node_t* node, ssize_t var_idx, double x0);
 
-Node_t* Taylor(const Node_t* root, VarTable* vars, ssize_t var_idx, double x0, int order);
+Node_t* Taylor(Project* project, double x0, int order);
 
 void StartWork(Project* project);
 
@@ -279,3 +311,5 @@ void mode_convexity(Project* project);
 void mode_taylor(Project* project);
 
 void mode_taylor_in_point(Project* project);
+
+void mode_full(Project* project);

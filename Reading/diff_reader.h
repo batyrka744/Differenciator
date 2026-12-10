@@ -1,22 +1,26 @@
 #pragma once
-#include "Diff.h"
+#include "../Diff.h"
 
 typedef double type_t;
 
-const char* s = NULL;
-int p = 0;
+
+void RecReading(Project* project);
 
 
+Node_t* GetG(Project* project);
 
-type_t GetG(const char* str);
+Node_t* GetE(Project* project);
 
-type_t GetE();
+Node_t* GetT(Project* project);
 
-type_t GetT();
+Node_t* GetS(Project* project);
 
-type_t GetP();
+Node_t* GetP(Project* project);
 
-type_t GetN();
+Node_t* GetN(Project* project);
 
+Node_t* GetI(Project* project);
+
+void GetId(Project* project, char* str);
 
 void SyntaxError();

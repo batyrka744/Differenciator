@@ -1,12 +1,14 @@
 #include "Diff_dump.h"
+#include "Reading/Diff_reader.h"
 
 int main() {
+    srand(time(NULL));
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
 
     Project differentiator = {0};
-
     init_project(&differentiator);
+
     StartWork(&differentiator);
 
     return 0;
@@ -27,8 +29,8 @@ void init_project(Project* project) {
     project->vars = {0};
     VarTableInit(&project->vars, 10);
     
-    project->root = ReadPrefix(&project->vars, project->file_read);
-    TexDumpFormula(project->root, &project->vars, project->tex_file, "Хуй:");
+    RecReading(project);
+    TexDumpFormula(project->root, &project->vars, project->tex_file, "Readed:");
 
     DiffDump_file(project->root, &project->vars, ERR_OK, LOG_FILE, __LINE__, __func__);
 }
@@ -46,8 +48,6 @@ void destroy_project(Project* project) {
 
 void StartWork(Project* project) {
     my_assert(project,);
-    
-    init_project(project);
 
     DiffDump_file(project->root, &project->vars, ERR_OK, LOG_FILE, __LINE__, __func__);
     Play(project);
@@ -111,7 +111,8 @@ void Play(Project* project) {
                 break;
 
             case FULL:
-
+                mode_full(project);
+                break;
 
             case EXIT:
                 break_flag = true;
@@ -121,10 +122,59 @@ void Play(Project* project) {
 }
 
 //----------------------------------------------- MODES' FUNCTIONS ---------------------------------------
+
 void mode_full(Project* project) {
     my_assert(project,);
 
-    //special reader
+    printf("Введите через пробел степень остаточного члена в форме Пеано и точку,"
+            " в окрестности которой нужно разложить\n");
+
+    size_t order = 0;
+    double x0 = 0;
+    scanf("%zu %lg", &order, &x0);
+
+    Node_t* polinom = Taylor(project, x0, order);
+    TexDumpTaylor(polinom, &project->vars, 0, project->tex_file, order, x0, "Taylor's polinom:");
+    PlotTaylorGraph(project->root, polinom, &project->vars, 0, x0, 5.0, PLOT);
+
+    DestroyBranch(polinom);
+
+
+
+    Node_t* diffed_node = Diff(project->root, 0);
+    TexDumpFormula(diffed_node, &project->vars, project->tex_file, "Diffed:");
+
+    Node_t* diffed_node2 = Diff(diffed_node, 0);
+    TexDumpFormula(diffed_node2, &project->vars, project->tex_file, "Diffed:");
+
+
+    double res = CountVal(diffed_node, project->var_idx, x0);
+
+    if (is_zero(res)) 
+        printf("Точка %lg является экстремумом функции\n", x0);
+    else if (res > 0) 
+        printf("Функция возрастает в точке %lg\n", x0);
+    else
+        printf("Функция убывает в точке %lg\n", x0);
+
+
+    double res2 = CountVal(diffed_node2, project->var_idx, x0);
+
+    if (is_zero(res2)) 
+        printf("Точка %lg является точкой перегиба функции\n", x0);
+
+    else if (res2 > 0) 
+        printf("Функция выпукла вниз в точке %lg\n", x0);
+
+    else
+        printf("Функция выпукла вверх в точке %lg\n", x0);
+
+
+    double res_t = CountVal(polinom, project->var_idx, x0);
+    printf("Значение многочлена в точке %lg: %lg", x0, res_t);
+
+    DestroyBranch(diffed_node);
+    DestroyBranch(diffed_node2);
 }
 
 void mode_dev(Project* project) {
@@ -137,8 +187,8 @@ void mode_dev(Project* project) {
     Node_t* curr = project->root;
 
     for (size_t i = 0; i < ord; i++) {
-        Node_t* diffed_node = Simplify(Diff(curr, 0));
-            TexDumpFormula(diffed_node, &project->vars, project->tex_file, "Diffed:");
+        Node_t* diffed_node = Simplify(Diff(curr, 0), &project->vars, project->tex_file);
+        TexDumpFormula(diffed_node, &project->vars, project->tex_file, "Diffed:");
     
         if (curr != project->root) 
             DestroyBranch(curr);
@@ -162,14 +212,14 @@ void mode_dev_in_point(Project* project) {
         Node_t* diffed_node = Diff(curr, 0);
         TexDumpFormula(diffed_node, &project->vars, project->tex_file, "Diffed:");
 
-        diffed_node = Simplify(diffed_node);
+        diffed_node = Simplify(diffed_node, &project->vars, project->tex_file);
         TexDumpFormula(diffed_node, &project->vars, project->tex_file, "Simpled:");
         if (curr != project->root) DestroyBranch(curr);
 
         curr = diffed_node;
     }
     
-    double res = CountVal(curr, 0, x);
+    double res = CountVal(curr, project->var_idx, x);
     printf("Значение производной порядка %zu в точке %lg: f = %lg\n", ord, x, res);
     PlotGraph(curr, 0, &project->vars, -5.0, 5.0, PLOT);
     if (curr != project->root) DestroyBranch(curr);
@@ -185,7 +235,7 @@ void mode_monotony(Project* project) {
     Node_t* diffed_node = Diff(project->root, 0);
     TexDumpFormula(diffed_node, &project->vars, project->tex_file, "Diffed:");
 
-    double res = CountVal(diffed_node, 0, x);
+    double res = CountVal(diffed_node, project->var_idx, x);
 
     if (is_zero(res)) 
         printf("Точка %lg является экстремумом функции\n", x);
@@ -211,7 +261,7 @@ void mode_convexity(Project* project) {
     Node_t* diffed_node2 = Diff(diffed_node, 0);
     TexDumpFormula(diffed_node2, &project->vars, project->tex_file, "Diffed:");
 
-    double res = CountVal(diffed_node2, 0, x);
+    double res = CountVal(diffed_node2, project->var_idx, x);
 
     if (is_zero(res)) 
         printf("Точка %lg является точкой перегиба функции\n", x);
@@ -238,9 +288,9 @@ void mode_taylor(Project* project) {
     double x0 = 0;
     scanf("%zu %lg", &order, &x0);
 
-    Node_t* polinom = Taylor(project->root, &project->vars, 0, x0, order);
-    TexDumpTaylor(polinom, &project->vars, 0, project->tex_file, order, x0, "Taylor's polinom:");
-    PlotTaylorGraph(project->root, polinom, &project->vars, 0, x0, 5.0, PLOT);
+    Node_t* polinom = Taylor(project, x0, order);
+    TexDumpTaylor(polinom, &project->vars, project->var_idx, project->tex_file, order, x0, "Taylor's polinom:");
+    PlotTaylorGraph(project->root, polinom, &project->vars, project->var_idx, x0, 5.0, PLOT);
 
     DestroyBranch(polinom);
 }
@@ -257,15 +307,16 @@ void mode_taylor_in_point(Project* project) {
 
     scanf("%zu %lg %lg", &order, &x0, &x);
 
-    Node_t* polinom = Taylor(project->root, &project->vars, 0, x0, order);
-    TexDumpTaylor(polinom, &project->vars, 0, project->tex_file, order, x0, "Taylor's polinom:");
+    Node_t* polinom = Taylor(project, x0, order);
+    TexDumpTaylor(polinom, &project->vars, project->var_idx, project->tex_file, order, x0, "Taylor's polinom:");
 
-    double res = CountVal(polinom, 0, x);
+    double res = CountVal(polinom, project->var_idx, x);
     printf("Значение многочлена в точке %lg: %lg", x, res);
-    PlotTaylorGraph(project->root, polinom, &project->vars, 0, x0, 5.0, PLOT);
+    PlotTaylorGraph(project->root, polinom, &project->vars, project->var_idx, x0, 5.0, PLOT);
 
     DestroyBranch(polinom);
 }
+
 //--------------------------------------------------- VAR_TABLE FUNCTIONS -----------------------------------------------
 
 errors VarTableInit(VarTable* table, size_t capacity) {
@@ -793,14 +844,19 @@ bool is_equal(double a, double b) {
     return false;
 }
 
-Node_t* Simplify(Node_t* root) {
+Node_t* Simplify(Node_t* root, VarTable* vars, FILE* tex_file) {
     my_assert(root, NULL);
-
     bool changed = false;
 
     do {
         changed = false;
         root = SimplifyNode(root, &changed);
+
+        int min = 0;
+        int max = sizeof(phrases) / sizeof(phrases[0]);
+        size_t r = min + rand() % (max - min);
+
+        TexDumpFormula(root, vars, tex_file, phrases[r]);
     } while(changed);
 
     return root;
@@ -831,8 +887,7 @@ Node_t* SimplifyNode(Node_t* node, bool* changed) {
 
 Node_t* SimpleOp(Node_t* node, bool* changed) {
     my_assert(changed, NULL);
-
-
+    
     switch(node->val.op) {
 
         case ADD:
@@ -928,6 +983,7 @@ Node_t* SimpleOp(Node_t* node, bool* changed) {
         
         case COS:
         case CH:
+            
             if (node->left_son && node->left_son->val.type == NUM && is_equal(node->left_son->val.num, 0))
                 return ReplaceWithNum(node, 1, changed);
             if (node->right_son && node->right_son->val.type == NUM && is_equal(node->right_son->val.num, 0))
@@ -1114,36 +1170,43 @@ double CountOpTree(const Node_t* node, ssize_t var_idx, double x0) {
     return NAN;
 }
 
-Node_t* Taylor(const Node_t* root, VarTable* vars, ssize_t var_idx, double x0, int order) {
-    ASSERT_OK(root, vars);
+Node_t* Taylor(Project* project, double x0, int order) {
+    ASSERT_OK(project->root, project->vars);
 
-    Node_t* curr = CopyNode(root, NULL);
-    Node_t* res = _0;
+    Node_t* curr = CopyNode(project->root, NULL);
+    Node_t* res = 0;
     double fact = 1.0;
 
     for (size_t k = 0; k <= order; k++) {
         if (k > 0)
             fact *= k;
-        double val = CountVal(curr, var_idx, x0);
+        double val = CountVal(curr, project->var_idx, x0);
         my_assert_tell(isfinite(val), "derivative is not exist", NULL);
 
         if (!is_zero(val)) {
             Node_t* coeff = _DIV(_NUM(val), _NUM(fact));
-            Node_t* base = _SUB(_VAR(vars->names[var_idx], vars), _NUM(x0));
+            Node_t* base = _SUB(_VAR(project->vars.names[project->var_idx], &project->vars), _NUM(x0));
             Node_t* power = NewOp(POWER, base, _NUM(k));
             Node_t* term = _MUL(coeff, power);
 
-            res = _ADD(res, term);
+            if (res == NULL)
+                res = term;
+            else
+                res = _ADD(res, term);
         }
+
         if (k < order) {
-            Node_t* next = Simplify(Diff(curr, var_idx));
+            Node_t* next = Simplify(Diff(curr, project->var_idx), &project->vars, project->tex_file);
             DestroyBranch(curr);
             curr = next;
         }
     }
+    if (res == NULL)
+        res = _0;
+
     DestroyBranch(curr);
 
-    return Simplify(res);
+    return Simplify(res, &project->vars, project->tex_file);
 }
 
 size_t factorial(int n) {
