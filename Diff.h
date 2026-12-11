@@ -188,9 +188,18 @@ struct VarTable {
     size_t capacity;
 };
 
+struct w_params {
+    size_t num_dots;
+    size_t x_size, y_size;
+    
+    double weight_lin;
+    double ox_delenie;
+};
+
 struct Project {
     FILE* file_read;
     FILE* tex_file;
+    w_params params;
 
     VarTable vars;
     Node_t* root;

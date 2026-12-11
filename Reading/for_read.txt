@@ -1,1 +1,11 @@
-sin(x)$
+sin(1/x)$
+
+~params~
+
+differentiation var = x
+
+num_dots = 1000
+X_window_size = 800
+Y_window_size = 600
+weight_LIN = 2
+delenie_OX = 0.2

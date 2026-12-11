@@ -426,17 +426,15 @@ void PlotGraph(const Node_t* root, ssize_t var_idx, VarTable* vars, double x_min
     system("gnuplot Dump_files\\plot.gp");
 }
 
-void PlotTaylorGraph(const Node_t* orig, const Node_t* taylor, VarTable* vars, ssize_t var_idx,
-                     double x0, double radius, const char* png_path) {
-    my_assert(orig,);
+void PlotTaylorGraph(Project* project, const Node_t* taylor, double x0, double radius, const char* png_path) {
+    my_assert(project,);
     my_assert(taylor,);
-    my_assert(vars,);
     my_assert(png_path,);
 
     double x_min = x0 - radius;
     double x_max = x0 + radius;
 
-    double y0 = CountVal(orig, var_idx, x0);
+    double y0 = CountVal(project->root, project->var_idx, x0);
     if (!isfinite(y0))
         y0 = 0.0;
 
@@ -446,26 +444,78 @@ void PlotTaylorGraph(const Node_t* orig, const Node_t* taylor, VarTable* vars, s
     FILE* gp = fopen("Dump_files\\plot.gp", "w");
     my_assert(gp,);
 
-    fprintf(gp, "set terminal pngcairo size 800,800 enhanced font 'Arial,12'\n");
+    size_t x_sz = project->params.x_size ? project->params.x_size : 800;
+    size_t y_sz = project->params.y_size ? project->params.y_size : 800;
+    size_t dots = project->params.num_dots ? project->params.num_dots : 1000;
+    double lw   = project->params.weight_lin > 0 ? project->params.weight_lin : 2.0;
+
+    fprintf(gp, "set terminal pngcairo size %zu,%zu enhanced font 'Arial,12'\n", x_sz, y_sz);
     fprintf(gp, "set output '%s'\n", png_path);
     fprintf(gp, "set grid\n");
     fprintf(gp, "set zeroaxis lw 1.5\n");
     fprintf(gp, "set xlabel 'x'\n");
     fprintf(gp, "set ylabel 'y'\n");
-    fprintf(gp, "set size ratio -1\n");
     fprintf(gp, "set xrange [%lg:%lg]\n", x_min, x_max);
     fprintf(gp, "set yrange [%lg:%lg]\n", y_min, y_max);
-    fprintf(gp, "set samples 1000\n");
 
-    fprintf(gp, "plot ");
-    GnuplotPrintNode(orig, vars, gp);
-    fprintf(gp, " with lines lw 2 lc rgb 'blue' title 'f(x)', ");
-    GnuplotPrintNode(taylor, vars, gp);
-    fprintf(gp, " with lines lw 2 dt 2 lc rgb 'red' title 'Taylor'\n");
+    if (project->params.ox_delenie > 0)
+        fprintf(gp, "set xtics %lg\n", project->params.ox_delenie);
+
+
+    #ifdef PLOT_BY_DOTS
+        plot_by_dots(project, taylor, gp, x_max, x_min, y_max, y_min, dots, lw);
+    #else
+        plot_by_formula(project, gp, dots, lw, taylor);
+    #endif
 
     fclose(gp);
 
     system("gnuplot Dump_files\\plot.gp");
+}
+
+void plot_by_formula(Project* project, FILE* gp, size_t dots, double lw, const Node_t* taylor) {
+    my_assert(project,);
+    my_assert(gp,);
+    my_assert(taylor,);
+
+    fprintf(gp, "set samples %zu\n", dots);
+    fprintf(gp, "plot ");
+    GnuplotPrintNode(project->root, &project->vars, gp);
+    fprintf(gp, " with lines lw %lg lc rgb 'blue' title 'f(x)', ", lw);
+    GnuplotPrintNode(taylor, &project->vars, gp);
+    fprintf(gp, " with lines lw %lg dt 2 lc rgb 'red' title 'Taylor'\n", lw);
+}
+
+void plot_by_dots(Project* project, const Node_t* taylor, FILE* gp, 
+                    double x_max, double x_min, double y_max, double y_min, size_t dots, double lw) {
+
+    my_assert(project,);
+    my_assert(gp,);
+    my_assert(taylor,);
+
+    FILE* data = fopen(DAT_FILE, "w");
+    my_assert(data,);
+
+    double step = (x_max - x_min) / (double)dots;
+    for (double x = x_min; x <= x_max; x += step) {
+        double y_orig = CountVal(project->root, project->var_idx, x);
+        double y_tayl = CountVal(taylor, project->var_idx, x);
+
+        fprintf(data, "%lg ", x);
+        if (isfinite(y_orig))
+            fprintf(data, "%lg ", y_orig);
+        else
+            fprintf(data, "NaN ");
+
+        if (isfinite(y_tayl))
+            fprintf(data, "%lg\n", y_tayl);
+        else
+            fprintf(data, "NaN\n");
+    }
+    fclose(data);
+
+    fprintf(gp, "plot 'Dump_files/data.dat' using 1:2 with lines lw %lg lc rgb 'blue' title 'f(x)', "
+                "'' using 1:3 with lines lw %lg dt 2 lc rgb 'red' title 'Taylor'\n", lw, lw);
 }
 
 void GnuplotPrintNode(const Node_t* node, VarTable* vars, FILE* file) {
@@ -684,4 +734,16 @@ void GnuplotPrintNode(const Node_t* node, VarTable* vars, FILE* file) {
             }
             break;
     }
+}
+
+void TexDumpImage(FILE* tex_file, const char* img_path, const char* comment) {
+    my_assert(tex_file,);
+    my_assert(img_path,);
+
+    if (comment)
+        fprintf(tex_file, "%s\n", comment);
+
+    fprintf(tex_file, "\\begin{center}\n"
+                      "\\includegraphics[width=0.8\\linewidth]{%s}\n"
+                      "\\end{center}\n\n", img_path);
 }

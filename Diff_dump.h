@@ -8,6 +8,7 @@
 #define DIRECTORY "Dump_files"
 #define TEX "Dump_files\\tex_dump.tex"
 #define DAT_FILE "Dump_files\\data.dat"
+#define PLOT_PNG "Dump_files\\plot.png"
 
 #define LIGHT_GREEN_RGB "#90EE90"
 #define YELLOW_RGB "#FFA500"
@@ -50,5 +51,11 @@ void PlotGraph(const Node_t* root, ssize_t var_idx, VarTable* vars, double x_min
 
 void GnuplotPrintNode(const Node_t* node, VarTable* vars, FILE* file);
 
-void PlotTaylorGraph(const Node_t* orig, const Node_t* taylor, VarTable* vars, ssize_t var_idx,
-                     double x0, double radius, const char* png_path);
+void PlotTaylorGraph(Project* project, const Node_t* taylor, double x0, double radius, const char* png_path);
+
+void TexDumpImage(FILE* tex_file, const char* img_path, const char* comment);
+
+void plot_by_formula(Project* project, FILE* gp, size_t dots, double lw, const Node_t* taylor);
+
+void plot_by_dots(Project* project, const Node_t* taylor, FILE* gp, 
+                    double x_max, double x_min, double y_max, double y_min, size_t dots, double lw);

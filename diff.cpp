@@ -30,7 +30,7 @@ void init_project(Project* project) {
     VarTableInit(&project->vars, 10);
     
     RecReading(project);
-    TexDumpFormula(project->root, &project->vars, project->tex_file, "Readed:");
+    TexDumpFormula(project->root, &project->vars, project->tex_file, "Функция:");
 
     DiffDump_file(project->root, &project->vars, ERR_OK, LOG_FILE, __LINE__, __func__);
 }
@@ -133,19 +133,16 @@ void mode_full(Project* project) {
     double x0 = 0;
     scanf("%zu %lg", &order, &x0);
 
+
+    Node_t* diffed_node = Simplify(Diff(project->root, 0), &project->vars, project->tex_file);
+    TexDumpFormula(diffed_node, &project->vars, project->tex_file, "Первая производная:");
+
+    Node_t* diffed_node2 = Simplify(Diff(diffed_node, 0), &project->vars, project->tex_file);
+    TexDumpFormula(diffed_node2, &project->vars, project->tex_file, "Вторая производная:");
+
     Node_t* polinom = Taylor(project, x0, order);
-    TexDumpTaylor(polinom, &project->vars, 0, project->tex_file, order, x0, "Taylor's polinom:");
-    PlotTaylorGraph(project->root, polinom, &project->vars, 0, x0, 5.0, PLOT);
-
-    DestroyBranch(polinom);
-
-
-
-    Node_t* diffed_node = Diff(project->root, 0);
-    TexDumpFormula(diffed_node, &project->vars, project->tex_file, "Diffed:");
-
-    Node_t* diffed_node2 = Diff(diffed_node, 0);
-    TexDumpFormula(diffed_node2, &project->vars, project->tex_file, "Diffed:");
+    TexDumpTaylor(polinom, &project->vars, 0, project->tex_file, order, x0, "Многочлен Тейлора:");
+    PlotTaylorGraph(project, polinom, x0, 5.0, PLOT);
 
 
     double res = CountVal(diffed_node, project->var_idx, x0);
@@ -171,10 +168,18 @@ void mode_full(Project* project) {
 
 
     double res_t = CountVal(polinom, project->var_idx, x0);
-    printf("Значение многочлена в точке %lg: %lg", x0, res_t);
+    printf("Значение многочлена Тейлора в точке %lg: %lg\n", x0, res_t);
 
     DestroyBranch(diffed_node);
     DestroyBranch(diffed_node2);
+    DestroyBranch(polinom);
+
+    TexDumpImage(project->tex_file, PLOT, "График функции и многочлена Тейлора:");
+
+    char cmd[LEN] = "";
+    sprintf(cmd, "start %s", PLOT_PNG);
+
+    system(cmd);
 }
 
 void mode_dev(Project* project) {
@@ -290,7 +295,7 @@ void mode_taylor(Project* project) {
 
     Node_t* polinom = Taylor(project, x0, order);
     TexDumpTaylor(polinom, &project->vars, project->var_idx, project->tex_file, order, x0, "Taylor's polinom:");
-    PlotTaylorGraph(project->root, polinom, &project->vars, project->var_idx, x0, 5.0, PLOT);
+    PlotTaylorGraph(project, polinom, x0, 5.0, PLOT);
 
     DestroyBranch(polinom);
 }
@@ -312,7 +317,7 @@ void mode_taylor_in_point(Project* project) {
 
     double res = CountVal(polinom, project->var_idx, x);
     printf("Значение многочлена в точке %lg: %lg", x, res);
-    PlotTaylorGraph(project->root, polinom, &project->vars, project->var_idx, x0, 5.0, PLOT);
+    PlotTaylorGraph(project, polinom, x0, 5.0, PLOT);
 
     DestroyBranch(polinom);
 }
@@ -856,7 +861,7 @@ Node_t* Simplify(Node_t* root, VarTable* vars, FILE* tex_file) {
         int max = sizeof(phrases) / sizeof(phrases[0]);
         size_t r = min + rand() % (max - min);
 
-        TexDumpFormula(root, vars, tex_file, phrases[r]);
+        if (changed == true) TexDumpFormula(root, vars, tex_file, phrases[r]);
     } while(changed);
 
     return root;
@@ -1047,8 +1052,11 @@ Node_t* ConstFold(Node_t* node, bool* changed) {
             case DIV:
                 if (!is_zero(r)) {
                     double res = l / r;
+                    
                     if (is_equal(round(res), res))
                         return ReplaceWithNum(node, round(res), changed);
+                    else if (!is_equal(round(l), l) || !is_equal(round(r), r)) 
+                        return ReplaceWithNum(node, res, changed);
                 }
                 break;
 
@@ -1164,6 +1172,7 @@ double CountOpTree(const Node_t* node, ssize_t var_idx, double x0) {
             return (temp > 0 ? 1 : -1);
         }
         default:
+            CHECK_POINT;
             printf(RED "UNKNOWN FUNCTION\n" RESET);
             break;
     }

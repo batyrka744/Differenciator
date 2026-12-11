@@ -8,6 +8,29 @@ void RecReading(Project* project) {
 
     project->p = 0;
     project->root = GetG(project);
+
+    int readed_chars = 0;
+    fscanf(project->file_read, "~params~%n", &readed_chars);
+
+    if (readed_chars <= 0) {
+        return;
+    }
+
+    char var_name[LEN] = "";
+    fscanf(project->file_read, " differentiation var = %s", var_name);
+
+    for (size_t i = 0; i < project->vars.size; i++) {
+        if (strcmp(var_name, project->vars.names[i]) == 0) {
+            project->var_idx = i;
+            break;
+        }
+    }
+
+    fscanf(project->file_read, " num_dots = %zu", &project->params.num_dots);
+    fscanf(project->file_read, " X_window_size = %zu", &project->params.x_size);
+    fscanf(project->file_read, " Y_window_size = %zu", &project->params.y_size);
+    fscanf(project->file_read, " weight_LIN = %lf", &project->params.weight_lin);
+    fscanf(project->file_read, " delenie_OX = %lf", &project->params.ox_delenie);
 }
 
 Node_t* GetG(Project* project) {
