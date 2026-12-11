@@ -42,6 +42,7 @@ void RecOutputFull(Node_t* node, VarTable* vars, FILE* file) {
     my_assert(file != NULL,);
 
     switch(node->val.type) {
+
         case NUM:
             fprintf(file, "\tnode%p [shape=Mrecord, label=\"{ node: %p | parent: %p | NUM | %lg | { <l> L: %p | <r> R: %p } }\"];\n",
                     node, node, node->parent, node->val.num, node->left_son, node->right_son);
@@ -54,19 +55,25 @@ void RecOutputFull(Node_t* node, VarTable* vars, FILE* file) {
 
         case OP: {
             char color[256] = "";
+
             switch(node->val.op) {
+
                 case ADD:
                     strcpy(color, LIGHT_GREEN_RGB);
                     break;
+
                 case SUB:
                     strcpy(color, LIGHT_BLUE_RGB);
                     break;
+
                 case MUL:
                     strcpy(color, YELLOW_RGB);
                     break;
+
                 case DIV:
                     strcpy(color, BLUE_RGB);
                     break;  
+
                 default:
                     strcpy(color, PURPLE_RGB);
                     break;
@@ -100,14 +107,13 @@ void RecOutputMin(Node_t* node, VarTable* vars, FILE* file) {
     my_assert(file != NULL,);
     
     switch(node->val.type) {
+
         case NUM:
             fprintf(file, "\tnode%p [shape=circle, label=\" %lg\"];\n", node, node->val.num);
-
             break;
 
         case VAR:
             fprintf(file, "\tnode%p [shape=square, fillcolor = \"#FFFF00\", label=\" %s\"];\n", node, vars->names[node->val.index]);
-
             break;
 
         case OP: {
@@ -130,12 +136,10 @@ void RecOutputMin(Node_t* node, VarTable* vars, FILE* file) {
                     break;
             }
             fprintf(file, "\tnode%p [shape=invtriangle, fillcolor=\"%s\", label=\" %s\"];\n", node, color, OP_TABLE[(node->val.op)].name);
-
             break;
         }
         default:
             fprintf(file, "\tnode%p [fillcolor=\"" GREY_RGB "\", label=\"unknown value_type: %d\"];\n", node, node->val.type);
-
             break;
     }
 
@@ -329,7 +333,7 @@ void TexPrintNode(const Node_t* node, VarTable* vars, FILE* file) {
                     fprintf(file, "}");
 
                     break;
-
+                    
 
                 case SQRT:
                     fprintf(file, "%s{", OP_TABLE[i].tex);

@@ -126,8 +126,10 @@ enum op_type {
 
 struct op_info {
     op_type type;
+
     const char* name;
     const char* tex;
+    
     op_priority prio;
 };
 

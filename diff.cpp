@@ -3,6 +3,7 @@
 
 int main() {
     srand(time(NULL));
+
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
 
@@ -669,13 +670,11 @@ Node_t* Diff(const Node_t* dNode, ssize_t var_idx) {
 
     switch(dNode->val.type) {
 
-
         case NUM:
             value.type = NUM;
             value.num = 0;
 
             return NewNode(value, NULL, NULL);
-
 
         case VAR:
 
@@ -684,10 +683,8 @@ Node_t* Diff(const Node_t* dNode, ssize_t var_idx) {
 
             return _0;
             
-
         case OP:
             return DiffOp(dNode, var_idx);
-            
 
         default:
             printf(RED "Unknown type of node\n" RESET);
