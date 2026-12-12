@@ -72,6 +72,17 @@ enum errors {
     ERR_UNKNOWN_NODE_TYPE = 6
 };
 
+enum modes {
+    DEV = 1,
+    DEV_IN_POINT = 2,
+    MONOTONY = 3,
+    CONVEXITY = 4,
+    TAYLOR = 5,
+    TAYLOR_IN_POINT = 6,
+    FULL = 7,
+    EXIT = 8
+};
+
 enum node_type {NUM = 1, VAR = 2, OP = 3};
 
 //---------------- OP TYPE ------------

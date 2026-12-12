@@ -47,13 +47,13 @@ void TexDumpEnd(FILE* tex_file);
 void TexDumpTaylor(const Node_t* root, VarTable* vars, size_t var_idx, FILE* tex_file, 
                     size_t order, double x0,  const char* comment);
                     
-void PlotGraph(const Node_t* root, ssize_t var_idx, VarTable* vars, double x_min, double x_max, const char* png_path);
+void PlotGraph(const Node_t* root, ssize_t var_idx, VarTable* vars, double x_min, double x_max, const char* png);
 
 void GnuplotPrintNode(const Node_t* node, VarTable* vars, FILE* file);
 
-void PlotTaylorGraph(Project* project, const Node_t* taylor, double x0, double radius, const char* png_path);
+void PlotTaylorGraph(Project* project, const Node_t* taylor, double x0, double radius, const char* png);
 
-void TexDumpImage(FILE* tex_file, const char* img_path, const char* comment);
+void TexDumpImage(FILE* tex_file, const char* img, const char* comment);
 
 void plot_by_formula(Project* project, FILE* gp, size_t dots, double lw, const Node_t* taylor);
 

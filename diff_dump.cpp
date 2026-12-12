@@ -1,5 +1,4 @@
 #include "Diff_dump.h"
-#define FULL_DUMP
 
 void DiffDumpGraph(Node_t* root, VarTable* vars, const char* reason) {
     my_assert(root != NULL,);
@@ -333,7 +332,7 @@ void TexPrintNode(const Node_t* node, VarTable* vars, FILE* file) {
                     fprintf(file, "}");
 
                     break;
-                    
+
 
                 case SQRT:
                     fprintf(file, "%s{", OP_TABLE[i].tex);
@@ -388,9 +387,9 @@ void TexPrintChild(const Node_t* parent, const Node_t* child, bool is_right, Var
     if (brackets) fprintf(file, "\\right)");
 }
 
-void PlotGraph(const Node_t* root, ssize_t var_idx, VarTable* vars, double x_min, double x_max, const char* png_path) {
+void PlotGraph(const Node_t* root, ssize_t var_idx, VarTable* vars, double x_min, double x_max, const char* png) {
     my_assert(root,);
-    my_assert(png_path,);
+    my_assert(png,);
 
     FILE* data = fopen(DAT_FILE, "w");
     my_assert(data,);
@@ -409,7 +408,7 @@ void PlotGraph(const Node_t* root, ssize_t var_idx, VarTable* vars, double x_min
     my_assert(gp,);
 
     fprintf(gp, "set terminal pngcairo size 800,800 enhanced font 'Arial,12'\n");
-    fprintf(gp, "set output '%s'\n", png_path);
+    fprintf(gp, "set output '%s'\n", png);
     fprintf(gp, "set grid\n");
     fprintf(gp, "set zeroaxis lw 1.5\n");
     fprintf(gp, "set xlabel 'x'\n");
@@ -430,10 +429,10 @@ void PlotGraph(const Node_t* root, ssize_t var_idx, VarTable* vars, double x_min
     system("gnuplot Dump_files\\plot.gp");
 }
 
-void PlotTaylorGraph(Project* project, const Node_t* taylor, double x0, double radius, const char* png_path) {
+void PlotTaylorGraph(Project* project, const Node_t* taylor, double x0, double radius, const char* png) {
     my_assert(project,);
     my_assert(taylor,);
-    my_assert(png_path,);
+    my_assert(png,);
 
     double x_min = x0 - radius;
     double x_max = x0 + radius;
@@ -454,7 +453,7 @@ void PlotTaylorGraph(Project* project, const Node_t* taylor, double x0, double r
     double lw   = project->params.weight_lin > 0 ? project->params.weight_lin : 2.0;
 
     fprintf(gp, "set terminal pngcairo size %zu,%zu enhanced font 'Arial,12'\n", x_sz, y_sz);
-    fprintf(gp, "set output '%s'\n", png_path);
+    fprintf(gp, "set output '%s'\n", png);
     fprintf(gp, "set grid\n");
     fprintf(gp, "set zeroaxis lw 1.5\n");
     fprintf(gp, "set xlabel 'x'\n");
@@ -487,7 +486,7 @@ void plot_by_formula(Project* project, FILE* gp, size_t dots, double lw, const N
     GnuplotPrintNode(project->root, &project->vars, gp);
     fprintf(gp, " with lines lw %lg lc rgb 'blue' title 'f(x)', ", lw);
     GnuplotPrintNode(taylor, &project->vars, gp);
-    fprintf(gp, " with lines lw %lg dt 2 lc rgb 'red' title 'Taylor'\n", lw);
+    fprintf(gp, " with lines lw %lg lc rgb 'red' title 'Taylor'\n", lw);
 }
 
 void plot_by_dots(Project* project, const Node_t* taylor, FILE* gp, 
@@ -740,14 +739,14 @@ void GnuplotPrintNode(const Node_t* node, VarTable* vars, FILE* file) {
     }
 }
 
-void TexDumpImage(FILE* tex_file, const char* img_path, const char* comment) {
+void TexDumpImage(FILE* tex_file, const char* img, const char* comment) {
     my_assert(tex_file,);
-    my_assert(img_path,);
+    my_assert(img,);
 
     if (comment)
         fprintf(tex_file, "%s\n", comment);
 
     fprintf(tex_file, "\\begin{center}\n"
                       "\\includegraphics[width=0.8\\linewidth]{%s}\n"
-                      "\\end{center}\n\n", img_path);
+                      "\\end{center}\n\n", img);
 }

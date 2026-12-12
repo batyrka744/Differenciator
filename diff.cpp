@@ -56,16 +56,6 @@ void StartWork(Project* project) {
     destroy_project(project);
 }
 
-enum modes {
-    DEV = 1,
-    DEV_IN_POINT = 2,
-    MONOTONY = 3,
-    CONVEXITY = 4,
-    TAYLOR = 5,
-    TAYLOR_IN_POINT = 6,
-    FULL = 7,
-    EXIT = 8
-};
 
 void Play(Project* project) {
     bool break_flag = false;
@@ -200,6 +190,7 @@ void mode_dev(Project* project) {
             DestroyBranch(curr);
         curr = diffed_node;
     }
+    DiffDumpGraph(curr, &project->vars, "bi");
     PlotGraph(curr, 0, &project->vars, -5.0, 5.0, PLOT);
 }
 
@@ -297,6 +288,7 @@ void mode_taylor(Project* project) {
     Node_t* polinom = Taylor(project, x0, order);
     TexDumpTaylor(polinom, &project->vars, project->var_idx, project->tex_file, order, x0, "Taylor's polinom:");
     PlotTaylorGraph(project, polinom, x0, 5.0, PLOT);
+    DiffDumpGraph(polinom, &project->vars, "");
 
     DestroyBranch(polinom);
 }
@@ -475,8 +467,7 @@ Node_t* NewVar(const char* name, VarTable* vars) {
     un_val value = {};
     value.type = VAR;
 
-    size_t index = 0;
-    errors err = AddVar(vars, name, &value.index);
+    AddVar(vars, name, &value.index);
     
     return NewNode(value, NULL, NULL);
 }
@@ -843,6 +834,7 @@ bool is_zero(double a) {
 bool is_equal(double a, double b) {
     if (is_zero(a - b)) 
         return true;
+        
     return false;
 }
 
@@ -1186,6 +1178,7 @@ Node_t* Taylor(Project* project, double x0, int order) {
     for (size_t k = 0; k <= order; k++) {
         if (k > 0)
             fact *= k;
+            
         double val = CountVal(curr, project->var_idx, x0);
         my_assert_tell(isfinite(val), "derivative is not exist", NULL);
 

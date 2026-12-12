@@ -91,7 +91,7 @@ Node_t* GetS(Project* project) {
 
     Node_t* val = GetP(project);
     while (project->read_str[project->p] == '^') {
-        char op = project->read_str[project->p];
+        //char op = project->read_str[project->p];
         project->p++;
 
         Node_t* val2 = GetP(project);
@@ -121,7 +121,7 @@ Node_t* GetP(Project* project) {
         return _MUL(_NUM(-1), GetP(project));
     }
     
-    if(isalpha(project->read_str[project->p]) || project->read_str[project->p] == '_')
+    if (isalpha(project->read_str[project->p]) || project->read_str[project->p] == '_')
         return GetI(project);
 
     return GetN(project);

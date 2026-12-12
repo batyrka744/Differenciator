@@ -6,7 +6,6 @@ typedef double type_t;
 
 void RecReading(Project* project);
 
-
 Node_t* GetG(Project* project);
 
 Node_t* GetE(Project* project);
